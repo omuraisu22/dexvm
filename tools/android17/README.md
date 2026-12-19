@@ -8,7 +8,7 @@ DexVM の本物モードは、Android 17 の本物の `framework.jar` などを�
   - Android SDK の利用条件（Android SDK License Agreement）で配られている物です。取り出した物を配り直さないでください
 - 取り出す物: `/system` の `etc`・`fonts`・`framework`・`usr` と、各 APEX の `etc`・`javalib`（1418 個・約 330 MB）
   - 全部 `files.txt` の sha256 と比べて、DexVM で確かめた物と同じ中身かを確かめます
-- `bootclasspath.txt`: DexVM が読み込む Java のライブラリの順（DexVM 用に作った一覧）
+- `bootclasspath.txt`: DexVM が読み込む Java のライブラリの順（DexVM 用に作った一覧）。先頭の `dexvm-sys.jar` は DexVM のフォルダに置く物（`sysjar/build.sh` で作る）。同じクラスは先に読んだライブラリの物が使われます
 
 ## 使い方
 

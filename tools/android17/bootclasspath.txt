@@ -1,3 +1,4 @@
+dexvm-sys.jar
 /apex/com.android.art/javalib/core-oj.jar
 /apex/com.android.art/javalib/core-libart.jar
 /apex/com.android.art/javalib/okhttp.jar
