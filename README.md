@@ -43,9 +43,7 @@ iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動
 - **Swift 6.1** と wasm の SDK 2 つ: `6.1-RELEASE-wasm32-unknown-wasi`、`6.1-RELEASE-wasm32-unknown-wasip1-threads`（swift.org で配られています）
 - **Java（javac 8 以上）**、Android SDK の **`android.jar`（API 34）** と **`r8.jar`（d8）** … `sysjar`・`framework`・試験アプリのビルド用。試験アプリにはさらに `aapt2` と clang（aarch64）
 - **`fwstubs.jar`** … 本物モードの隠し API に合わせるための型だけの jar。端末の dex から `scripts/home-scripts/dexstubs.py` で作ります
-- **Android 17 の端末ファイル**（本物モードで使う `android17/` フォルダ）… Google の著作物なので、このリポジトリには入れていません。
-  `tools/android17/fetch_android17.py` が、Google の Android SDK のエミュレータ用システムイメージ（`system-images;android-37.0;google_apis;x86_64`）を dl.google.com から落として、要る 1418 個（ブートクラスパスの jar 52 個、`framework-res.apk`、フォント、CA 証明書、タイムゾーンなど）を取り出し、sha256 で確かめます。くわしくは [tools/android17/README.md](tools/android17/README.md)。
-  - 代わりに、オープンソースの物だけで作る道具もあります: `tools/android17-aosp/build_aosp_android17.py`（Robolectric の android-all 17 と AOSP の libcore などから作る。ブラウザ版デモに付けているのはこれ）。くわしくは [tools/android17-aosp/README.md](tools/android17-aosp/README.md)。
+- **Android 17 のファイル**（本物モードで使う `android17/` フォルダ）… AOSP（Android のオープンソース）だけから作った物が `docs/demo/android17/` に入っています。作り直す時は `tools/android17-aosp/build_aosp_android17.py`（Robolectric の android-all 17 と AOSP の libcore などから作る）。くわしくは [tools/android17-aosp/README.md](tools/android17-aosp/README.md)。
 
 スクリプトの中の `/home/user/...` は作った時の機械の場所です。ご自分の環境に合わせて直してください（ツールの場所は各 `build.sh` の先頭の `T=` で決めています）。
 
@@ -79,7 +77,7 @@ framework/build.sh   # → framework/out/dexvm-framework.jar
 ### iPad アプリ
 
 1. Swift Playgrounds で新しいアプリ（My App）を作り、`app/` の Swift ファイルを全部入れる
-2. 「ファイル」アプリの DexVM 用フォルダに `dexvm.wasm`・`dexvm-mt.wasm`・`dexvm-sys.jar`、本物モード用の `android17/`（端末と同じ並び）、動かしたい APK を置く
+2. 「ファイル」アプリの DexVM 用フォルダに `dexvm.wasm`・`dexvm-mt.wasm`・`dexvm-sys.jar`、本物モード用の `android17/`（`docs/demo/android17/` の中身）、動かしたい APK を置く
 3. アプリでフォルダを選び、APK を選んで「実行」（.so を速く動かすときは「JIT で実行」）
 
 ### PC で試す
@@ -97,8 +95,7 @@ swift build -c release --product dexrun
 GitHub Pages で `docs/` を出しています。iPad アプリがしていること（フォルダのファイルを出す・アプリのデータを置く）を、`docs/demo/sw.js`（Service Worker）がブラウザの中で代わりにします。Service Worker が COOP・COEP のヘッダーを付けるので、スレッドあり版も動かせます。
 
 - 付いている試しのアプリ（`docs/demo/files/` の calc・timer など。この作業で書いた小さなアプリ）か、ご自分の APK を選んで動かします。ファイルはブラウザの中（IndexedDB）だけで使われ、送られません。
-- APK を動かすための Android 17 のファイルは、AOSP だけから作った物（`docs/demo/android17/`、約 150 MB）がデモに付いていて、最初からそれを使います。Service Worker は、アプリが使う所だけを Range で読みます。
-- `tools/android17/` の道具で Google の SDK のイメージから取り出した `android17` フォルダか、`--pack` で作った `android17.zip` を選ぶと、そちらを使うこともできます（スマホのブラウザはフォルダを選べないので zip で）。
+- APK を動かすための Android 17 のファイルは、AOSP だけから作った物（`docs/demo/android17/`、約 150 MB）がデモに付いていて、それを使います。Service Worker は、アプリが使う所だけを Range で読みます。
 - インターネット: 中継なしでは、アプリの HTTP・HTTPS をブラウザの fetch で取りに行きます（`docs/demo/netfetch.js`。CORS を許すサイトだけ。iPhone でも使えます）。ほかのサイトや HTTP 以外の通信は、ブラウザからは生の TCP・TLS が使えないので、手元で中継 `tools/demo-relay/dexvm_relay.py` を動かし、デモの最初の画面で `ws://127.0.0.1:8099` を入れます。DNS・TCP・TLS（証明書の確かめも）は中継がします。くわしくは [tools/demo-relay/README.md](tools/demo-relay/README.md)
 - アプリの画面は「画面を最大化」で画面いっぱいにできます。Android の画面の大きさは起動の時に決まるので、あとでログを隠したり最大化したりした時は拡大して見せ、「この広さで起動し直す」でその広さの画面になります
 - 使えないもの: アプリの中の WebView（iPad の WKWebView を使う機能）。DexVM 自身のログは日本語だけです

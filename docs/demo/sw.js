@@ -2,8 +2,7 @@
 // iPad アプリ（DexVMView.swift の DexVMFiles）が出しているものを、ブラウザの中で代わりに出す:
 //   run.html             … DexVM のページ（app/DexVMPage.swift と同じ中身）
 //   file/<名前>          … 選んだフォルダのファイル（無ければ demo/files/ の同梱ファイル）
-//   sys/・sysx/・sysls/・sysr/ … android17/ の中（本物モード用）。自分で選んだ物（IndexedDB）があればそれ、
-//                          無ければデモに付いている demo/android17/（AOSP だけから作った物。一覧は android17/index.txt）
+//   sys/・sysx/・sysls/・sysr/ … android17/ の中（本物モード用）。デモに付いている demo/android17/（AOSP だけから作った物。一覧は android17/index.txt）
 //   net/fs               … アプリのデータの読み書き（ブラウザの IndexedDB に置く）
 //   net/export           … アプリが共有ストレージに保存したファイル（デモの画面から取り出せる）
 //   net/<ほか>           … インターネット。ブラウザからは生の TCP・TLS が使えないので、DexVM のページ（run.html）に回し、
@@ -64,8 +63,6 @@ function devPath(rest) {
   return parts.join("/");
 }
 
-// 自分で選んだ android17 があるか（無ければ付いている物を使う）
-const useOwn = async () => !!(await get("sys", "bootclasspath.txt"));
 let bundleIndex = null;   // 付いている android17 の「場所 → 大きさ」
 let cacheName = "";       // 端末に残す所（Cache Storage）。名前は index.txt の中身の SHA-256 で、版が変わると別の所になる
 const CACHE_PRE = "dexvm-a17-";
@@ -148,30 +145,19 @@ async function bundleSlice(base, p, off, len, waitUntil) {
 async function serveSys(kind, rest, base, waitUntil) {
   const p = devPath(rest);
   if (p === null) return reply("", 404, "text/plain");
-  const own = await useOwn();
   if (kind === "sysls") {
     const pre = p ? p + "/" : "", lines = [], seen = new Set();
-    if (own) {
-      for (const k of await keys("sys")) {
-        if (!k.startsWith(pre)) continue;
-        const n = k.slice(pre.length);
-        if (!n || n.includes("/") || seen.has(n)) continue;
-        const f = await get("sys", k); seen.add(n); lines.push(n + "\t" + f.size);
-      }
-    } else {
-      for (const [k, size] of await bundleList(base)) {
-        if (!k.startsWith(pre)) continue;
-        const n = k.slice(pre.length);
-        if (!n || n.includes("/") || seen.has(n)) continue;
-        seen.add(n); lines.push(n + "\t" + size);
-      }
+    for (const [k, size] of await bundleList(base)) {
+      if (!k.startsWith(pre)) continue;
+      const n = k.slice(pre.length);
+      if (!n || n.includes("/") || seen.has(n)) continue;
+      seen.add(n); lines.push(n + "\t" + size);
     }
     lines.sort();
     return reply(lines.join("\n"), 200, "text/plain; charset=utf-8");
   }
   let f = null;
-  if (own) f = await get("sys", p);
-  else if ((await bundleList(base)).has(p)) f = await bundleWhole(base, p, waitUntil);
+  if ((await bundleList(base)).has(p)) f = await bundleWhole(base, p, waitUntil);
   if (!f) return reply("", 404, "text/plain");
   if (kind === "sysx") return reply(await prefixed(f));
   return reply(f, 200, /\.(ttf|otf)$/i.test(p) ? "font/ttf" : "application/octet-stream");
@@ -184,12 +170,6 @@ async function serveRange(rest, base, waitUntil) {
   if (len > 64 << 20) return reply("", 400, "text/plain");
   const p = devPath(m[3]);
   if (p === null) return reply("", 404, "text/plain");
-  if (await useOwn()) {
-    const f = await get("sys", p);
-    if (!f) return reply("", 404, "text/plain");
-    if (off + len > f.size) return reply("", 416, "text/plain");
-    return reply(await prefixed(f.slice(off, off + len)));
-  }
   const size = (await bundleList(base)).get(p);
   if (size === undefined) return reply("", 404, "text/plain");
   if (off + len > size) return reply("", 416, "text/plain");
@@ -204,12 +184,11 @@ async function serveFile(base, name, req, waitUntil) {
   if (!name || name.includes("/") || name === "." || name === "..") return reply("", 404, "text/plain");
   const f = await get("files", name);
   if (f) return reply(f);
-  // 自前部品モードの core-oj.jar・core-libart.jar は、android17/ の中の物を使う（選んだ物か、付いている物）
+  // 自前部品モードの core-oj.jar・core-libart.jar は、付いている android17/ の中の物を使う
   const inArt = { "core-oj.jar": 1, "core-libart.jar": 1, "okhttp.jar": 1, "bouncycastle.jar": 1, "apache-xml.jar": 1 };
   if (inArt[name]) {
     const k = "apex/com.android.art/javalib/" + name;
-    if (await useOwn()) { const g = await get("sys", k); if (g) return reply(g); }
-    else if ((await bundleList(base)).has(k)) { const b = await bundleWhole(base, k, waitUntil); if (b) return reply(b); }
+    if ((await bundleList(base)).has(k)) { const b = await bundleWhole(base, k, waitUntil); if (b) return reply(b); }
   }
   // 選んだフォルダに無ければ、デモに付いている物（dexvm-sys.jar・dexvm-framework.jar・試しのアプリ）
   const r = await fetch(new URL("files/" + encodeURIComponent(name), base));

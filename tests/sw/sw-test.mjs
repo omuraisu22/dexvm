@@ -35,7 +35,7 @@ const call = async (path, method = "GET", body) => {
 const txt = r => new TextDecoder().decode(r.b);
 // put files into IDB like the launcher does
 const db = await new Promise(ok => { const r = indexedDB.open("dexvm-demo", 1); r.onupgradeneeded = () => { for (const s of ["files", "sys", "appfs", "exports"]) r.result.createObjectStore(s); }; r.onsuccess = () => ok(r.result); });
-await new Promise(ok => { const t = db.transaction(["files", "sys"], "readwrite"); t.objectStore("files").put(new Blob(["APKDATA"]), "my app.apk"); t.objectStore("sys").put(new Blob(["FW0123456789"]), "system/framework/framework.jar"); t.objectStore("sys").put(new Blob(["a.jar\n"]), "bootclasspath.txt"); t.oncomplete = ok; });
+await new Promise(ok => { const t = db.transaction(["files", "sys"], "readwrite"); t.objectStore("files").put(new Blob(["APKDATA"]), "my app.apk"); t.oncomplete = ok; });
 const ok = (c, m) => { console.log((c ? "OK  " : "NG  ") + m); if (!c) process.exitCode = 1; };
 let r;
 r = await call("run.html"); ok(r.s === 200 && r.h.get("cross-origin-embedder-policy") === "require-corp" && r.h.get("content-security-policy"), "run.html coep+csp");
@@ -43,13 +43,6 @@ r = await call("dexvm.wasm"); ok(r.s === 404 && !r.h.get("content-security-polic
 r = await call("file/my%20app.apk"); ok(txt(r) === "APKDATA", "file from idb");
 r = await call("file/dexvm-sys.jar"); ok(txt(r) === "SYSJAR", "file fallback static");
 r = await call("file/..%2Fx"); ok(r.s === 404, "file bad name");
-r = await call("sys/bootclasspath.txt"); ok(txt(r) === "a.jar\n", "sys");
-r = await call("sysx/system/framework/framework.jar"); ok(r.b[0] === 1 && txt({ b: r.b.slice(1) }) === "FW0123456789", "sysx prefix");
-r = await call("sysls/system/framework"); ok(txt(r) === "framework.jar\t12", "sysls");
-r = await call("sysls/system"); ok(txt(r) === "", "sysls no dirs");
-r = await call("sysr/2/4/system/framework/framework.jar"); ok(r.b.length === 5 && r.b[0] === 1 && txt({ b: r.b.slice(1) }) === "0123", "sysr");
-r = await call("sysr/0/4/system/framework/framework-res.apk"); ok(r.s === 404, "sysr missing");
-r = await call("sysr/10/4/system/framework/framework.jar"); ok(r.s === 416, "sysr past end");
 r = await call("sys/system/../x"); ok(r.s === 404, "sys dotdot");
 const hex = s => Buffer.from(s, "utf8").toString("hex");
 r = await call("net/connect?h=x", "POST", "x"); ok(r.s === 503, "net without page");
@@ -73,8 +66,8 @@ r = await call("net/fs?op=read&root=shared&p=" + hex("x/../y") + "&off=0&len=1",
 r = await call("net/fs?op=mkdir&root=app&p=" + hex("q/r"), "POST"); r = await call("net/fs?op=ls&root=app&p=" + hex("q"), "POST"); ok(txt(r) === "d\tq/r", "mkdir+ls sub " + txt(r));
 r = await call("net/export?name=Download%2Fv.mp4", "POST", "VID"); ok(r.s === 200, "export");
 r = await call("net/fs?op=ls&root=app&p=", "GET"); ok(r.s === 405, "net GET refused");
-// 付いている android17（自分の物を消した後）
-await new Promise(ok => { const t = db.transaction("sys", "readwrite"); t.objectStore("sys").clear(); t.oncomplete = ok; });
+// 付いている android17
+r = await call("sysls/system"); ok(txt(r) === "", "bundled sysls no dirs");
 r = await call("sys/bootclasspath.txt"); ok(txt(r) === "dexvm-sys\nX", "bundled sys");
 r = await call("sysls/system/framework"); ok(txt(r) === "framework.jar\t10", "bundled sysls");
 r = await call("sysls/"); ok(txt(r) === "bootclasspath.txt\t11", "bundled sysls root");

@@ -45,9 +45,7 @@ Comments and log messages in the code are in Japanese.
 - **Swift 6.1** and two wasm SDKs: `6.1-RELEASE-wasm32-unknown-wasi` and `6.1-RELEASE-wasm32-unknown-wasip1-threads` (distributed on swift.org)
 - **Java (javac 8 or later)**, the Android SDK's **`android.jar` (API 34)** and **`r8.jar` (d8)** … for building `sysjar`, `framework` and the test apps. The test apps also need `aapt2` and clang (aarch64)
 - **`fwstubs.jar`** … a types-only jar matching real mode's hidden APIs. Make it from the device dex with `scripts/home-scripts/dexstubs.py`
-- **Android 17 device files** (the `android17/` folder used by real mode) … these are Google's copyrighted files, so they are not in this repository.
-  `tools/android17/fetch_android17.py` downloads Google's Android SDK emulator system image (`system-images;android-37.0;google_apis;x86_64`) from dl.google.com, extracts the 1418 files needed (52 boot class path jars, `framework-res.apk`, fonts, CA certificates, time zones, …) and checks them by sha256. See [tools/android17/README.md](tools/android17/README.md).
-  - There is also a tool that builds them only from open-source parts: `tools/android17-aosp/build_aosp_android17.py` (from Robolectric's android-all 17, AOSP libcore and more; this is what the browser demo bundles). See [tools/android17-aosp/README.md](tools/android17-aosp/README.md).
+- **Android 17 files** (the `android17/` folder used by real mode) … a set built only from AOSP (the Android Open Source Project) is in `docs/demo/android17/`. To rebuild it, use `tools/android17-aosp/build_aosp_android17.py` (from Robolectric's android-all 17, AOSP libcore and more). See [tools/android17-aosp/README.md](tools/android17-aosp/README.md).
 
 `/home/user/...` in the scripts is where they were written. Change it to fit your environment (tool locations are set by `T=` at the top of each `build.sh`).
 
@@ -81,7 +79,7 @@ Then copy the page to the browser demo's `docs/demo/run.html` with `python3 tool
 ### iPad app
 
 1. In Swift Playgrounds, make a new app (My App) and add all the Swift files in `app/`
-2. In the Files app, put `dexvm.wasm`, `dexvm-mt.wasm`, `dexvm-sys.jar`, the `android17/` folder for real mode (same layout as the device) and the APKs you want to run into a DexVM folder
+2. In the Files app, put `dexvm.wasm`, `dexvm-mt.wasm`, `dexvm-sys.jar`, the `android17/` folder for real mode (the contents of `docs/demo/android17/`) and the APKs you want to run into a DexVM folder
 3. In the app, pick the folder, pick an APK and tap Run (use "Run with JIT" to run `.so` faster)
 
 ### Trying it on a PC
@@ -99,8 +97,7 @@ How to run real mode on a PC (environment variables `REALFW`, `SYSROOT`, …) is
 GitHub Pages serves `docs/`. What the iPad app does (serving files from the folder, storing app data) is done inside the browser by `docs/demo/sw.js` (a Service Worker). The Service Worker adds COOP and COEP headers, so the threaded build runs too.
 
 - Run one of the bundled sample apps (calc, timer, … in `docs/demo/files/`; small apps written for this project) or your own APK. Files are used only inside the browser (IndexedDB) and are never uploaded.
-- The Android 17 files needed to run APKs come with the demo, built only from AOSP (`docs/demo/android17/`, about 150 MB), and are used by default. The Service Worker reads only the parts an app uses, with Range requests.
-- You can also choose an `android17` folder extracted from Google's SDK image with `tools/android17/`, or an `android17.zip` made with `--pack` (phone browsers cannot pick folders, so use the zip).
+- The Android 17 files needed to run APKs come with the demo, built only from AOSP (`docs/demo/android17/`, about 150 MB). The Service Worker reads only the parts an app uses, with Range requests.
 - Internet: without the relay, apps' HTTP/HTTPS goes through the browser's fetch (`docs/demo/netfetch.js`; CORS-enabled sites only; works on iPhone too). For other sites and non-HTTP traffic, browsers cannot open raw TCP/TLS, so run the relay `tools/demo-relay/dexvm_relay.py` on your side and enter `ws://127.0.0.1:8099` on the demo's start page. The relay does DNS, TCP and TLS (including certificate checks). See [tools/demo-relay/README.md](tools/demo-relay/README.md)
 - "Maximize" makes the app screen fill the window. Android's screen size is fixed when the app starts, so when you later hide the log or maximize, the screen is scaled up, and "Restart at this size" restarts the app at the new size
 - Not available: WebView inside apps (the iPad app uses iPad's WKWebView). DexVM's own log is Japanese only

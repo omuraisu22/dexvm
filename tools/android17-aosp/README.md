@@ -3,8 +3,7 @@
 日本語 | [English](#english)
 
 `docs/demo/android17/` は、オープンソースの物だけから `build_aosp_android17.py` で作った、DexVM の本物モード用のファイルです。
-Google の SDK のイメージから取り出した物（`tools/android17/`）とは別物で、配り直してよいライセンスの物だけでできています。
-デモで試しのアプリが **起動する** ことを目当てにした最小限の一式です。iPad で普通に使うときは、`tools/android17/` の方を使ってください。
+配り直してよいライセンスの物だけでできています。
 
 | 中身 | 出どころ | ライセンス |
 |---|---|---|
@@ -30,4 +29,4 @@ python3 tools/android17-aosp/build_aosp_android17.py --out docs/demo/android17
 
 ## English
 
-`docs/demo/android17/` holds Android 17 files for DexVM's real mode, built by `build_aosp_android17.py` only from redistributable open-source parts, so the browser demo can boot the sample apps. The framework classes, framework-res resources, ICU data and tzdata come from Robolectric's android-all 17 (Apache 2.0, built from AOSP source); core-oj/core-libart are compiled here from AOSP libcore android-17.0.0_r1 (GPLv2 + Classpath Exception and others — sources at the AOSP link above); bouncycastle.jar is compiled from AOSP external/bouncycastle; the compat-change config (`system/etc/compatconfig/`) is generated from the `@ChangeId` annotations in AOSP frameworks/base by `compat_from_aosp.py`; fonts are AOSP's Roboto (Apache 2.0/OFL) and Noto Sans CJK (OFL). License texts are in `docs/demo/android17/NOTICES/`. It is a minimal set aimed at booting the demo; for the iPad app use `tools/android17/` instead.
+`docs/demo/android17/` holds Android 17 files for DexVM's real mode, built by `build_aosp_android17.py` only from redistributable open-source parts, so the browser demo can boot the sample apps. The framework classes, framework-res resources, ICU data and tzdata come from Robolectric's android-all 17 (Apache 2.0, built from AOSP source); core-oj/core-libart are compiled here from AOSP libcore android-17.0.0_r1 (GPLv2 + Classpath Exception and others — sources at the AOSP link above); bouncycastle.jar is compiled from AOSP external/bouncycastle; the compat-change config (`system/etc/compatconfig/`) is generated from the `@ChangeId` annotations in AOSP frameworks/base by `compat_from_aosp.py`; fonts are AOSP's Roboto (Apache 2.0/OFL) and Noto Sans CJK (OFL). License texts are in `docs/demo/android17/NOTICES/`.
