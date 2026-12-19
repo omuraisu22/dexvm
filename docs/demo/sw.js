@@ -6,7 +6,8 @@
 //                          無ければデモに付いている demo/android17/（AOSP だけから作った物。一覧は android17/index.txt）
 //   net/fs               … アプリのデータの読み書き（ブラウザの IndexedDB に置く）
 //   net/export           … アプリが共有ストレージに保存したファイル（デモの画面から取り出せる）
-//   net/<ほか>           … インターネット。ブラウザからは生の TCP・TLS が使えないので、いつも失敗を返す
+//   net/<ほか>           … インターネット。ブラウザからは生の TCP・TLS が使えないので、DexVM のページ（run.html）に回し、
+//                          ページが「中継」（tools/demo-relay の dexvm_relay.py。WebSocket）に頼む。中継が無ければ失敗を返す
 // どの返事にも COOP・COEP を付けて、共有メモリ（スレッドありの dexvm-mt.wasm）を使えるようにする。
 "use strict";
 
@@ -51,7 +52,7 @@ const CSP = "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' '
 async function passthrough(req, page) {
   const r = await fetch(req);
   const h = new Headers(r.headers); for (const [k, v] of Object.entries(ISO)) h.set(k, v);
-  if (page) h.set("Content-Security-Policy", CSP);
+  if (page) { const ro = relayOrigin(new URL(req.url)); h.set("Content-Security-Policy", ro ? CSP.replace("connect-src 'self'", "connect-src 'self' " + ro) : CSP); }
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
 
@@ -272,8 +273,32 @@ async function serveNet(op, url, req) {
     await put("exports", name, new Blob([body]));
     return reply("", 200, "text/plain; charset=utf-8");
   }
-  // インターネット（DexVMNet の代わり）: ブラウザ版では使えない
-  return reply("ブラウザ版の DexVM ではインターネットが使えません", 503, "text/plain; charset=x-user-defined");
+  // インターネット（DexVMNet の代わり）: DexVM のページに回して、ページが中継に頼む
+  const [code, data] = await askPage(op, url.search, body);
+  return reply(data, code, "text/plain; charset=x-user-defined");
+}
+
+const NOSURF = "ブラウザ版の DexVM でインターネットを使うには、中継（リポジトリの tools/demo-relay/dexvm_relay.py）を動かして、デモの最初の画面で中継の場所を入れてください";
+async function askPage(op, search, body) {
+  const pages = (await self.clients.matchAll({ type: "window" })).filter(c => new URL(c.url).pathname.endsWith("/run.html"));
+  const page = pages.find(c => c.focused) || pages[pages.length - 1];
+  if (!page) return [503, NOSURF];
+  const ms = Number(new URLSearchParams(search).get("timeout")) || 0;
+  const limit = Math.min(Math.max(ms, 15000), 60000) + 15000;
+  return await new Promise(ok => {
+    const ch = new MessageChannel();
+    const timer = setTimeout(() => ok([504, "中継からの返事が時間切れです"]), limit);
+    ch.port1.onmessage = e => { clearTimeout(timer); ch.port1.close(); const d = e.data || {}; ok([d.code || 502, d.body || new ArrayBuffer(0)]); };
+    page.postMessage({ type: "dexvm-net", op, search, body }, [ch.port2]);
+  });
+}
+// run.html?relay=ws://… の中継の場所（ページの CSP で、そこにだけつなげるようにする）
+function relayOrigin(url) {
+  try {
+    const r = new URL(url.searchParams.get("relay") || "");
+    if ((r.protocol !== "ws:" && r.protocol !== "wss:") || !/^[A-Za-z0-9.\-\[\]:]+$/.test(r.host)) return "";
+    return r.protocol + "//" + r.host;
+  } catch (_) { return ""; }
 }
 
 self.addEventListener("fetch", e => {

@@ -37,7 +37,7 @@ html[lang=ja] [lang=en], html[lang=en] [lang=ja] { display: none; }
 <p>同じ DexVM を、パソコンやスマホのブラウザ（Chrome・Edge・Firefox）で動かせるようにしたものです。ファイルはブラウザの中だけで使われ、どこにも送られません。</p>
 <ul>
 <li>APK を動かすための Android 17 のファイルは、AOSP（Android のオープンソース）だけから作った物がデモに付いています（約 150 MB。アプリが使う所だけ読みます）。Google の SDK のイメージから自分で取り出した物（リポジトリの <code>tools/android17/</code>）を選んで使うこともできます。</li>
-<li>インターネットと、アプリの中の WebView は使えません（iPad アプリ版だけの機能です）。</li>
+<li>ブラウザのページは TCP や TLS を自分で開けないので、アプリをネットにつなぐには、手元で小さな中継（リポジトリの <code>tools/demo-relay/dexvm_relay.py</code>）を動かします。アプリの中の WebView は使えません（iPad アプリ版だけの機能です）。</li>
 </ul>
 <h2>作り方</h2>
 <p>ビルドの手順と、別に用意するものは <a href="https://github.com/omuraisu22/dexvm#readme">README</a> にあります。</p>
@@ -64,7 +64,7 @@ html[lang=ja] [lang=en], html[lang=en] [lang=ja] { display: none; }
 <p>The same DexVM, running in desktop or phone browsers (Chrome, Edge, Firefox). Files stay inside your browser and are never uploaded.</p>
 <ul>
 <li>The Android 17 files needed to run APKs come with the demo, built only from AOSP (the Android Open Source Project), about 150 MB; only the parts an app uses are read. You can also choose files you extracted yourself from Google's SDK image (with <code>tools/android17/</code> in the repository).</li>
-<li>Internet access and WebView inside apps are not available (iPad app only).</li>
+<li>A browser page cannot open TCP or TLS by itself, so to put apps online you run a small relay on your side (<code>tools/demo-relay/dexvm_relay.py</code> in the repository). WebView inside apps is not available (iPad app only).</li>
 </ul>
 <h2>Building</h2>
 <p>Build steps and external requirements are in the <a href="https://github.com/omuraisu22/dexvm/blob/main/README.en.md">README</a>.</p>

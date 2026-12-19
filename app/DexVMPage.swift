@@ -3190,7 +3190,9 @@ class DexReal {
       }
       if (kind === 1 || kind === 3) ids.delete(e.pointerId);
       const r = el.getBoundingClientRect();
-      const px = (e.clientX - r.left) * this.dpr, py = (e.clientY - r.top) * this.dpr;
+      // 画面を拡大・縮小して見せている時（ブラウザ版デモ）は、その倍率を戻す
+      const k = r.width > 0 && el.offsetWidth > 0 ? el.offsetWidth / r.width : 1;
+      const px = (e.clientX - r.left) * k * this.dpr, py = (e.clientY - r.top) * k * this.dpr;
       e.preventDefault();
       const res = this.vm.x.dv_real_touch(kind, id, px, py);
       this.vm.flush();
@@ -4002,7 +4004,9 @@ class DexRealMT extends DexReal {
       if (kind === 1 || kind === 3) ids.delete(e.pointerId);
       const r = el.getBoundingClientRect();
       e.preventDefault();
-      this.pushInput(kind, id, (e.clientX - r.left) * this.dpr, (e.clientY - r.top) * this.dpr);
+      // 画面を拡大・縮小して見せている時（ブラウザ版デモ）は、その倍率を戻す
+      const k = r.width > 0 && el.offsetWidth > 0 ? el.offsetWidth / r.width : 1;
+      this.pushInput(kind, id, (e.clientX - r.left) * k * this.dpr, (e.clientY - r.top) * k * this.dpr);
     };
     el.addEventListener("pointerdown", e => { try { el.setPointerCapture(e.pointerId); } catch (_) {} send(0, e); });
     el.addEventListener("pointermove", e => { if (ids.has(e.pointerId)) send(2, e); });

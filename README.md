@@ -99,7 +99,9 @@ GitHub Pages で `docs/` を出しています。iPad アプリがしている�
 - 付いている試しのアプリ（`docs/demo/files/` の calc・timer など。この作業で書いた小さなアプリ）か、ご自分の APK を選んで動かします。ファイルはブラウザの中（IndexedDB）だけで使われ、送られません。
 - APK を動かすための Android 17 のファイルは、AOSP だけから作った物（`docs/demo/android17/`、約 150 MB）がデモに付いていて、最初からそれを使います。Service Worker は、アプリが使う所だけを Range で読みます。
 - `tools/android17/` の道具で Google の SDK のイメージから取り出した `android17` フォルダか、`--pack` で作った `android17.zip` を選ぶと、そちらを使うこともできます（スマホのブラウザはフォルダを選べないので zip で）。
-- 使えないもの: インターネット（ブラウザからは生の TCP・TLS が使えない）、アプリの中の WebView（iPad の WKWebView を使う機能）。DexVM 自身のログは日本語だけです
+- インターネット: ブラウザからは生の TCP・TLS が使えないので、手元で中継 `tools/demo-relay/dexvm_relay.py` を動かし、デモの最初の画面で `ws://127.0.0.1:8099` を入れます。DNS・TCP・TLS（証明書の確かめも）は中継がします。くわしくは [tools/demo-relay/README.md](tools/demo-relay/README.md)
+- アプリの画面は「画面を最大化」で画面いっぱいにできます。Android の画面の大きさは起動の時に決まるので、あとでログを隠したり最大化したりした時は拡大して見せ、「この広さで起動し直す」でその広さの画面になります
+- 使えないもの: アプリの中の WebView（iPad の WKWebView を使う機能）。DexVM 自身のログは日本語だけです
 - 紹介ページとデモの最初の画面は、日本語と English を切り替えられます。デモの画面では、ログの表示を右下（スマホでは上）のボタンで切り替えられます
 - デモのページ `docs/demo/run.html` は `tools/mkdemo.py` が `app/DexVMPage.swift` から作り、`docs/demo/run-extra.html`（ブラウザ版だけの足し物）を足します
 - Service Worker の試験: `node tests/sw/sw-test.mjs docs/demo/sw.js`（`npm i fake-indexeddb` が要ります）

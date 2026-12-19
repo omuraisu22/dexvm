@@ -101,7 +101,9 @@ GitHub Pages serves `docs/`. What the iPad app does (serving files from the fold
 - Run one of the bundled sample apps (calc, timer, … in `docs/demo/files/`; small apps written for this project) or your own APK. Files are used only inside the browser (IndexedDB) and are never uploaded.
 - The Android 17 files needed to run APKs come with the demo, built only from AOSP (`docs/demo/android17/`, about 150 MB), and are used by default. The Service Worker reads only the parts an app uses, with Range requests.
 - You can also choose an `android17` folder extracted from Google's SDK image with `tools/android17/`, or an `android17.zip` made with `--pack` (phone browsers cannot pick folders, so use the zip).
-- Not available: the Internet (browsers cannot open raw TCP/TLS) and WebView inside apps (the iPad app uses iPad's WKWebView). DexVM's own log is Japanese only
+- Internet: browsers cannot open raw TCP/TLS, so run the relay `tools/demo-relay/dexvm_relay.py` on your side and enter `ws://127.0.0.1:8099` on the demo's start page. The relay does DNS, TCP and TLS (including certificate checks). See [tools/demo-relay/README.md](tools/demo-relay/README.md)
+- "Maximize" makes the app screen fill the window. Android's screen size is fixed when the app starts, so when you later hide the log or maximize, the screen is scaled up, and "Restart at this size" restarts the app at the new size
+- Not available: WebView inside apps (the iPad app uses iPad's WKWebView). DexVM's own log is Japanese only
 - The intro page and the demo's start page switch between Japanese and English. On the demo screen, a button at the bottom right (at the top on phones) shows or hides the log
 - `docs/demo/run.html` is made by `tools/mkdemo.py` from `app/DexVMPage.swift`, adding `docs/demo/run-extra.html` (browser-only extras)
 - Service Worker test: `node tests/sw/sw-test.mjs docs/demo/sw.js` (needs `npm i fake-indexeddb`)

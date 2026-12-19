@@ -31,7 +31,7 @@ progress { width: 100%; }
 <details><summary data-t="ownsum">自分で取り出した Android 17 のファイルを使う</summary>
 <p class="note" data-t="ownnote" data-html="1">Google の Android SDK のイメージから取り出した物（リポジトリの <code>tools/android17/fetch_android17.py</code> で作る。Google の著作物なので、このサイトには置いていません）を使うこともできます。<code>android17</code> フォルダを選ぶか、zip にまとめて選びます（スマホはフォルダを選べないので zip で）。</p>
 <div class="row">
-  <button class="sub" id="pickzip" data-t="pickzip">android17 の zip を選ぶ…</button><input id="zip" type="file" accept=".zip,application/zip" hidden>
+  <button class="sub" id="pickzip" data-t="pickzip">android17 の zip を選ぶ…</button><input id="zip" type="file" hidden>
   <button class="sub" id="pickdir" data-t="pickdir">フォルダを選ぶ…</button><input id="dir" type="file" webkitdirectory multiple hidden>
 </div>
 <div class="row"><button class="sub" id="usebundle" data-t="usebundle">付いている物に戻す</button></div>
@@ -42,9 +42,9 @@ progress { width: 100%; }
 <section>
 <h2 data-t="s2">2. 動かすアプリ</h2>
 <div class="row"><span data-t="samples">付いている試しのアプリ:</span> <span id="samples"></span></div>
-<div class="row"><button class="sub" id="pickapk" data-t="pickapk">APK を選ぶ…</button><input id="apk" type="file" accept=".apk,.dex,.jar,application/vnd.android.package-archive" multiple hidden></div>
+<div class="row"><button class="sub" id="pickapk" data-t="pickapk">APK を選ぶ…</button><input id="apk" type="file" multiple hidden></div>
 <div id="mine"></div>
-<p class="note" data-t="s2note">Hello.dex は文字を出すだけのプログラムです。ほかは画面のあるアプリです（最初の起動は Android 17 のファイルを読むので少し待ちます）。</p>
+<p class="note" data-t="s2note">Hello.dex は文字を出すだけのプログラムです。ほかは画面のあるアプリです（最初の起動は Android 17 のファイルを読むので少し待ちます）。net.apk はネットの試し用で、下の中継が要ります。</p>
 </section>
 
 <section>
@@ -55,7 +55,13 @@ progress { width: 100%; }
 </section>
 
 <section>
-<h2 data-t="s4">4. アプリが保存したファイル</h2>
+<h2 data-t="snet">4. インターネット（中継）</h2>
+<p class="note" data-t="netnote" data-html="1">ブラウザのページは TCP や TLS を自分で開けないので、デモのアプリをネットにつなぐには、手元で小さな「中継」を動かします。リポジトリの <code>tools/demo-relay/dexvm_relay.py</code>（Python 3.11 以上・外の物は要りません）を、このブラウザと同じ機械で <code>python3 dexvm_relay.py</code> と動かし、下に <code>ws://127.0.0.1:8099</code> を入れます。Android なら Termux で動かせます。https の暗号と証明書の確かめは中継がします（中継はアプリの通信の中身を見られるので、自分で動かした物だけを使ってください）。空のままならネットなしで動きます。</p>
+<div class="row"><label for="relay" data-t="relaylabel">中継の場所:</label> <input id="relay" type="text" placeholder="ws://127.0.0.1:8099" size="28" autocomplete="off" spellcheck="false"> <span id="relaybad" class="warn"></span></div>
+</section>
+
+<section>
+<h2 data-t="s4">5. アプリが保存したファイル</h2>
 <div id="exports" class="note"></div>
 <div class="row"><button class="sub" id="clear" data-t="clear">選んだファイルとアプリのデータを消す</button></div>
 </section>
@@ -63,7 +69,8 @@ progress { width: 100%; }
 <section>
 <h2 data-t="s5">ブラウザ版でできないこと</h2>
 <ul class="note">
-<li data-t="no1">インターネット（iPad アプリは端末の通信を使いますが、ブラウザからは生の TCP・TLS が使えません）</li>
+<li data-t="no1">中継なしのインターネット（iPad アプリは端末の通信を使いますが、ブラウザからは生の TCP・TLS が使えません。上の中継を使うとつながります）</li>
+<li data-t="no4">画面の大きさは起動した時に決まります。あとでログを隠したり最大化したりした時は、同じ形のまま拡大して見せます</li>
 <li data-t="no2">アプリの中の WebView（iPad アプリは iPad の WKWebView を使っています）</li>
 <li data-t="no3">DexVM のログは日本語だけです</li>
 </ul>
@@ -72,7 +79,7 @@ progress { width: 100%; }
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const SAMPLES = ["Hello.dex", "calc.apk", "timer.apk", "memo.apk", "paint.apk"];
+const SAMPLES = ["Hello.dex", "calc.apk", "timer.apk", "memo.apk", "paint.apk", "net.apk"];
 const EN = {
   title: "DexVM browser demo", back: "← Back to DexVM", local: "Files you pick stay inside this browser (IndexedDB) and are never uploaded.",
   s1: "1. Android 17 files (needed to run APKs)", pickzip: "Choose android17 zip…", pickdir: "Choose folder…",
@@ -80,11 +87,16 @@ const EN = {
   ownsum: "Use Android 17 files you extracted yourself",
   ownnote: 'You can also use files extracted from Google\'s Android SDK system image (made with <code>tools/android17/fetch_android17.py</code> in the repository; they are Google\'s copyrighted files, so this site does not host them). Choose the <code>android17</code> folder, or a zip of it (phones cannot pick folders, so use a zip).',
   usebundle: "Go back to the bundled files", sysBundled: "Using the bundled Android 17 files (built from AOSP).", sysOwn: n => "Using your own Android 17 files (" + n + " files).",
-  s2: "2. App to run", samples: "Bundled sample apps:", pickapk: "Choose APK…", s2note: "Hello.dex only prints text. The others are apps with a screen (the first start takes a moment while the Android 17 files are read).",
+  s2: "2. App to run", samples: "Bundled sample apps:", pickapk: "Choose APK…", s2note: "Hello.dex only prints text. The others are apps with a screen (the first start takes a moment while the Android 17 files are read). net.apk is a network test and needs the relay below.",
   s3: "3. How to run", real: "Real mode (runs on the real Android 17 framework.jar; use this for normal apps)", mt: "With threads (dexvm-mt.wasm, real mode only)",
   jit: "Run with JIT", go: "Present as an Android Go (low-RAM) device",
-  s4: "4. Files saved by apps", clear: "Delete picked files and app data", s5: "Not available in the browser version",
-  no1: "Internet (the iPad app uses the device's network; browsers cannot open raw TCP/TLS)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
+  snet: "4. Internet (relay)", relaylabel: "Relay address:",
+  netnote: 'A browser page cannot open TCP or TLS by itself, so to put the demo\'s apps online you run a small "relay" on your side. Run <code>tools/demo-relay/dexvm_relay.py</code> from the repository (Python 3.11 or later, no other packages) on the same machine as this browser with <code>python3 dexvm_relay.py</code>, then enter <code>ws://127.0.0.1:8099</code> below. On Android it runs in Termux. The relay does the https encryption and certificate checks (it can see the apps\' traffic, so only use one you run yourself). Leave it empty to run without the Internet.',
+  notApk: "Not an APK or dex, so it was not added:",
+  relayBad: "Use an address that starts with ws:// or wss://",
+  no4: "The screen size is fixed when the app starts. If you later hide the log or maximize, the same shape is scaled up",
+  s4: "5. Files saved by apps", clear: "Delete picked files and app data", s5: "Not available in the browser version",
+  no1: "Internet without the relay (the iPad app uses the device's network; browsers cannot open raw TCP/TLS; the relay above makes it work)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
   no3: "DexVM's own log is Japanese only",
   none: "None yet",
   sysBad: " (bootclasspath.txt or core-oj.jar is missing)", ready: coi => "Ready. Threads (shared memory): " + (coi ? "available" : "not available (runs without threads)"),
@@ -110,7 +122,7 @@ function applyLang() {
 }
 let envFn = null;
 Object.assign(JA, {
-  none: "まだありません", sysBundled: "付いている Android 17 のファイル（AOSP から作った物）を使います。", sysOwn: n => "自分で用意した Android 17 のファイルを使います（" + n + " 個）。",
+  none: "まだありません", notApk: "APK・dex ではないので入れませんでした:", relayBad: "ws:// か wss:// で始まる場所にしてください", sysBundled: "付いている Android 17 のファイル（AOSP から作った物）を使います。", sysOwn: n => "自分で用意した Android 17 のファイルを使います（" + n + " 個）。",
   sysBad: "（bootclasspath.txt か core-oj.jar が見当たりません）", ready: coi => "準備できました。スレッド（共有メモリ）: " + (coi ? "使えます" : "使えません（スレッドなしで動きます）"),
   noSW: "このブラウザは Service Worker が使えないので、デモを動かせません。", failed: "準備できませんでした: ", mine: "選んだアプリ:",
   loading: (a, b) => "読み込み中 " + a + " / " + b + "…", confirm: "選んだファイルと、アプリが保存したデータを、このブラウザから消しますか？", noDir: "zip かフォルダの中に android17 のファイルが見つかりません。",
@@ -214,8 +226,21 @@ async function readZip(file) {
   return entries;
 }
 
+// iPhone・iPad の Safari は accept に .apk を書くとファイルを選べなくなる（灰色になる）ので、何でも選べるようにして、ここで中身を見る
 async function addApks(list) {
-  await tx("files", "readwrite", s => { for (const f of list) s.put(f, f.name); });
+  const ok = [], bad = [];
+  for (const f of list) {
+    let name = f.name.replace(/[\/]/g, "_");
+    if (!/\.(apk|dex|jar)$/i.test(name)) {
+      const h = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      if (h[0] === 0x50 && h[1] === 0x4b) name += ".apk";                       // zip（APK）
+      else if (h[0] === 0x64 && h[1] === 0x65 && h[2] === 0x78) name += ".dex";  // dex
+      else { bad.push(f.name); continue; }
+    }
+    ok.push([name, f]);
+  }
+  if (bad.length) alert(T("notApk") + "\n" + bad.join("\n"));
+  await tx("files", "readwrite", s => { for (const [n, f] of ok) s.put(f, n); });
   await refresh();
 }
 
@@ -227,7 +252,20 @@ function runLink(name) {
   if (real && $("mt").checked && self.crossOriginIsolated) q.set("mt", "1");
   if ($("jit").checked) q.set("jit", "1");
   if ($("go").checked) q.set("go", "1");
+  const relay = relayValue();
+  if (relay) q.set("relay", relay);
   location.href = "run.html?" + q.toString();
+}
+function relayValue() {
+  const v = $("relay").value.trim();
+  if (!v) return "";
+  try { const u = new URL(v); if (u.protocol === "ws:" || u.protocol === "wss:") return u.href.replace(/\/$/, ""); } catch (_) {}
+  return "";
+}
+function checkRelay() {
+  const v = $("relay").value.trim();
+  $("relaybad").textContent = v && !relayValue() ? T("relayBad") : "";
+  try { localStorage.setItem("dexvm:relay", v); } catch (_) {}
 }
 function button(name, sub) {
   const b = document.createElement("button");
@@ -271,6 +309,8 @@ async function refresh() {
 (async () => {
   try { lang = localStorage.getItem("dexvm:lang") || (/^ja/i.test(navigator.language) ? "ja" : "en"); } catch (_) {}
   $("lang").onclick = () => { lang = lang === "en" ? "ja" : "en"; applyLang(); };
+  try { $("relay").value = localStorage.getItem("dexvm:relay") || ""; } catch (_) {}
+  $("relay").oninput = checkRelay;
   $("pickzip").onclick = () => $("zip").click();
   $("pickdir").onclick = () => $("dir").click();
   $("pickapk").onclick = () => $("apk").click();

@@ -1,9 +1,19 @@
 <!-- ここから: ブラウザ版デモだけの足し物（tools/mkdemo.py が足す） -->
 <style>
-#demobar { position:fixed; bottom:8px; right:8px; z-index:50; display:flex; gap:6px; font:13px -apple-system, "Hiragino Sans", sans-serif; }
+#demobar { position:fixed; bottom:8px; right:8px; z-index:50; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font:13px -apple-system, "Hiragino Sans", sans-serif; }
 #demobar a, #demobar button { background:#333; color:#eee; border:1px solid #666; border-radius:14px; padding:4px 12px; text-decoration:none; cursor:pointer; font:inherit; }
+#netchip { color:#bbb; padding:0 4px; }
+#netchip.on { color:#7f7; }
+#fitbox { flex:1 1 auto; min-height:0; position:relative; overflow:hidden; background:#000; }
+#fitbox > #screen { position:absolute; left:0; top:0; width:100%; height:100%; background:#fafafa; }
 body.nolog #side { display:none; }
-body.nolog #phone { max-width:100%; }
+body.nolog #phone { width:auto; max-width:none; flex:1 1 auto; }
+body.max #side, body.max #demobar { display:none; }
+body.max #phone { position:fixed; inset:0; width:100%; max-width:none; height:100%; border-radius:0; box-shadow:none; z-index:40; }
+#maxbar { display:none; position:fixed; top:6px; right:6px; z-index:60; gap:6px; }
+#maxbar button { background:rgba(40,40,40,.7); color:#eee; border:1px solid #666; border-radius:14px; padding:4px 12px; font:13px -apple-system, "Hiragino Sans", sans-serif; cursor:pointer; }
+body.max #maxbar { display:flex; }
+#maxbar button[hidden], #demobar button[hidden] { display:none; }
 @media (max-width: 760px) {
   body { flex-direction:column; padding:4px; gap:6px; }
   #phone { width:100%; max-width:100%; flex:1 1 auto; min-height:0; height:auto; }
@@ -12,24 +22,131 @@ body.nolog #phone { max-width:100%; }
   body.nolog #phone { flex:1 1 auto; }
 }
 </style>
-<div id="demobar"><a href="./" id="demoback">← デモの最初へ</a><button id="logtoggle" type="button">ログを隠す</button></div>
+<div id="demobar"><a href="./" id="demoback">← デモの最初へ</a><span id="netchip"></span><button id="restart" type="button" hidden>この広さで起動し直す</button><button id="maxbtn" type="button">画面を最大化</button><button id="logtoggle" type="button">ログを隠す</button></div>
+<div id="maxbar"><button id="maxrestart" type="button" hidden>この広さで起動し直す</button><button id="maxexit" type="button">元に戻す</button></div>
 <script>
 (() => {
-  const b = document.getElementById("logtoggle");
+  const $ = id => document.getElementById(id);
   let en = false;
   try { en = (localStorage.getItem("dexvm:lang") || (/^ja/i.test(navigator.language) ? "ja" : "en")) === "en"; } catch (_) {}
-  if (en) document.getElementById("demoback").textContent = "← Demo home";
-  const set = hide => {
+  const L = (ja, e) => en ? e : ja;
+  $("demoback").textContent = L("← デモの最初へ", "← Demo home");
+  $("maxbtn").textContent = L("画面を最大化", "Maximize");
+  $("maxexit").textContent = L("元に戻す", "Exit");
+  for (const id of ["restart", "maxrestart"]) {
+    $(id).textContent = L("この広さで起動し直す", "Restart at this size");
+    $(id).title = L("Android の画面の大きさは起動の時に決まるので、今の広さで起動し直します（アプリが保存したデータは残ります）",
+      "Android's screen size is fixed at start, so this restarts the app at the current size (data the app saved is kept)");
+    $(id).addEventListener("click", () => location.reload());
+  }
+
+  // ---- アプリの画面の大きさ ----
+  // Android の画面の大きさ（dp）は起動の時に決まる。あとで場所が広く・狭くなったら（ログを隠す・最大化・向きを変える）、
+  // 起動した時の形のまま、拡大・縮小して場所いっぱいに合わせる（触った場所は realmt.js・real.js が倍率を戻して渡す）
+  const screen = $("screen"), fitbox = document.createElement("div");
+  fitbox.id = "fitbox"; screen.parentNode.insertBefore(fitbox, screen); fitbox.appendChild(screen);
+  let frozen = null;
+  const fit = () => {
+    const r = window.dexReal;
+    if (!frozen) {
+      if (!r || !r.wdp || !r.hdp) return;
+      frozen = { w: r.wdp, h: r.hdp };
+      screen.style.width = frozen.w + "px"; screen.style.height = frozen.h + "px"; screen.style.transformOrigin = "0 0";
+    }
+    const bw = fitbox.clientWidth, bh = fitbox.clientHeight;
+    if (!bw || !bh) return;
+    const s = Math.max(0.2, Math.min(bw / frozen.w, bh / frozen.h, 4));
+    screen.style.transform = "scale(" + s + ")";
+    screen.style.left = Math.max(0, (bw - frozen.w * s) / 2) + "px";
+    screen.style.top = "0px";
+    // 形が合わずに大きくできない時（空いた場所が見えている分より 3 割以上広い）は、起動し直しを勧める
+    const room = bw * bh > 1.3 * frozen.w * frozen.h * s * s;
+    $("restart").hidden = !room; $("maxrestart").hidden = !room;
+  };
+  const later = () => { setTimeout(fit, 30); setTimeout(fit, 300); };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => fit()).observe(fitbox);
+  window.addEventListener("resize", later);
+  const waitBoot = setInterval(() => { if (window.dexReal && window.dexReal.wdp) { clearInterval(waitBoot); fit(); } }, 200);
+
+  // ---- ログの表示の切り替え ----
+  const b = $("logtoggle");
+  const setLog = hide => {
     document.body.classList.toggle("nolog", hide);
-    b.textContent = hide ? (en ? "Show log" : "ログを見る") : (en ? "Hide log" : "ログを隠す");
+    b.textContent = hide ? L("ログを見る", "Show log") : L("ログを隠す", "Hide log");
     try { localStorage.setItem("dexvm:nolog", hide ? "1" : "0"); } catch (_) {}
-    // 画面の大きさが変わったことを伝える（DexVM が描き直す）
-    setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+    later();
   };
   let hide = false;
   try { const v = localStorage.getItem("dexvm:nolog"); hide = v === null ? window.innerWidth <= 760 : v === "1"; } catch (_) {}
-  set(hide);
-  b.addEventListener("click", () => set(!document.body.classList.contains("nolog")));
+  setLog(hide);
+  b.addEventListener("click", () => setLog(!document.body.classList.contains("nolog")));
+
+  // ---- 最大化（できればブラウザの全画面も）。このタブの間は覚えておく（起動し直しても最大化のまま） ----
+  const setMax = on => {
+    document.body.classList.toggle("max", on);
+    try { sessionStorage.setItem("dexvm:max", on ? "1" : "0"); } catch (_) {}
+    const d = document;
+    if (on && d.documentElement.requestFullscreen && !d.fullscreenElement) d.documentElement.requestFullscreen().catch(() => {});
+    if (!on && d.fullscreenElement && d.exitFullscreen) d.exitFullscreen().catch(() => {});
+    later();
+  };
+  try { if (sessionStorage.getItem("dexvm:max") === "1") document.body.classList.add("max"); } catch (_) {}
+  $("maxbtn").addEventListener("click", () => setMax(true));
+  $("maxexit").addEventListener("click", () => setMax(false));
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("max")) { document.body.classList.remove("max"); later(); } });
+
+  // ---- インターネット: Service Worker から回ってきた頼みを、中継（WebSocket）に渡す ----
+  const chip = $("netchip");
+  const relay = new URLSearchParams(location.search).get("relay") || "";
+  let ws = null, opening = null, rid = 0;
+  const pending = new Map();
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const showNet = (on, text) => { chip.className = on ? "on" : ""; chip.textContent = text; };
+  showNet(false, relay ? L("ネット: 中継につないでいます…", "Net: connecting to relay…") : L("ネット: なし", "Net: off"));
+  if (relay) chip.title = relay;
+  const failAll = msg => { for (const [, f] of pending) f([502, enc.encode(msg).buffer]); pending.clear(); };
+  const open = () => {
+    if (ws && ws.readyState === 1) return Promise.resolve(ws);
+    if (opening) return opening;
+    opening = new Promise((ok, ng) => {
+      let s;
+      try { s = new WebSocket(relay); } catch (e) { opening = null; ng(e); return; }
+      s.binaryType = "arraybuffer";
+      s.onopen = () => { ws = s; opening = null; showNet(true, L("ネット: 中継あり", "Net: relay on")); ok(s); };
+      s.onerror = () => {};
+      s.onclose = () => {
+        if (ws === s) ws = null;
+        if (opening) { opening = null; ng(new Error("close")); }
+        showNet(false, L("ネット: 中継につながりません", "Net: relay unreachable"));
+        failAll(L("中継との接続が切れました", "The relay connection closed"));
+      };
+      s.onmessage = e => {
+        const d = new Uint8Array(e.data), n = new DataView(e.data).getUint32(0);
+        const meta = JSON.parse(dec.decode(d.subarray(4, 4 + n)));
+        const f = pending.get(meta.r);
+        if (f) { pending.delete(meta.r); f([meta.c, d.slice(4 + n).buffer]); }
+      };
+    });
+    return opening;
+  };
+  const ask = async (op, search, body) => {
+    if (!relay) return [503, enc.encode(L("インターネットを使うには、中継（リポジトリの tools/demo-relay/dexvm_relay.py）を動かして、デモの最初の画面で中継の場所を入れてください",
+      "To use the Internet, run the relay (tools/demo-relay/dexvm_relay.py in the repository) and enter its address on the demo's start page")).buffer];
+    let s;
+    try { s = await open(); } catch (_) { return [502, enc.encode(L("中継（" + relay + "）につながりません。dexvm_relay.py が動いているか確かめてください", "Cannot reach the relay (" + relay + "). Check that dexvm_relay.py is running")).buffer]; }
+    const q = {}; for (const [k, v] of new URLSearchParams(search)) q[k] = v;
+    const r = ++rid, meta = enc.encode(JSON.stringify({ r, op, q })), bb = new Uint8Array(body || new ArrayBuffer(0));
+    const msg = new Uint8Array(4 + meta.length + bb.length);
+    new DataView(msg.buffer).setUint32(0, meta.length); msg.set(meta, 4); msg.set(bb, 4 + meta.length);
+    return await new Promise(ok => { pending.set(r, ok); s.send(msg); });
+  };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => {
+    const d = e.data;
+    if (!d || d.type !== "dexvm-net" || !e.ports[0]) return;
+    const [code, body] = await ask(String(d.op), String(d.search || ""), d.body);
+    e.ports[0].postMessage({ code, body }, [body]);
+  });
+  if (relay) open().catch(() => showNet(false, L("ネット: 中継につながりません", "Net: relay unreachable")));
 })();
 </script>
 <!-- ここまで -->

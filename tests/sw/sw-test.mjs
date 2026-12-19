@@ -7,9 +7,9 @@ const statics = { "files/dexvm-sys.jar": "SYSJAR", "run.html": "<html>page</html
   "android17/index.txt": "bootclasspath.txt\t11\nsystem/framework/framework.jar\t10\nsystem/fonts/a b.ttf\t3\napex/com.android.art/javalib/core-oj.jar\t2\n",
   "android17/bootclasspath.txt": "dexvm-sys\nX", "android17/system/framework/framework.jar": "ABCDEFGHIJ", "android17/system/fonts/a%20b.ttf": "TTF",
   "android17/apex/com.android.art/javalib/core-oj.jar": "OJ" };
-let rangeOK = true, rangeAsked = 0;
-const ctx = { console, indexedDB, Response, Request, Headers, Blob, URL, TextDecoder, TextEncoder, Uint8Array, Promise, Date, Math, Object, String, Number, JSON, Set, Map, parseInt,
-  self: { addEventListener: (n, f) => (listeners[n] = f), skipWaiting() {}, clients: { claim() {} }, registration: { scope: "https://x.github.io/dexvm/demo/" } },
+let rangeOK = true, rangeAsked = 0, fakePages = [];
+const ctx = { MessageChannel, URLSearchParams, setTimeout, clearTimeout, console, indexedDB, Response, Request, Headers, Blob, URL, TextDecoder, TextEncoder, Uint8Array, Promise, Date, Math, Object, String, Number, JSON, Set, Map, parseInt,
+  self: { addEventListener: (n, f) => (listeners[n] = f), skipWaiting() {}, clients: { claim() {}, matchAll: async () => fakePages }, registration: { scope: "https://x.github.io/dexvm/demo/" } },
   fetch: async (r, init) => {
     const u = new URL(r instanceof Request ? r.url : String(r)); const k = u.pathname.replace("/dexvm/demo/", "");
     if (!(k in statics)) return new Response("", { status: 404 });
@@ -44,7 +44,13 @@ r = await call("sysr/0/4/system/framework/framework-res.apk"); ok(r.s === 404, "
 r = await call("sysr/10/4/system/framework/framework.jar"); ok(r.s === 416, "sysr past end");
 r = await call("sys/system/../x"); ok(r.s === 404, "sys dotdot");
 const hex = s => Buffer.from(s, "utf8").toString("hex");
-r = await call("net/connect?h=x", "POST", "x"); ok(r.s === 503, "net blocked");
+r = await call("net/connect?h=x", "POST", "x"); ok(r.s === 503, "net without page");
+fakePages = [{ url: "https://x.github.io/dexvm/demo/run.html?relay=ws://127.0.0.1:8099", focused: true,
+  postMessage: (m, [port]) => port.postMessage({ code: 200, body: new TextEncoder().encode(m.op + m.search + ":" + new TextDecoder().decode(m.body)).buffer }) }];
+r = await call("net/open?ip=01020304&port=80", "POST", "B"); ok(r.s === 200 && txt(r) === "open?ip=01020304&port=80:B", "net to page " + txt(r));
+fakePages = [];
+r = await call("run.html?relay=ws://127.0.0.1:8099"); ok(r.h.get("content-security-policy").includes("connect-src 'self' ws://127.0.0.1:8099 "), "csp relay");
+r = await call("run.html?relay=ws://a;script-src%20*"); ok(!r.h.get("content-security-policy").includes("script-src *"), "csp relay injection");
 r = await call("net/fs?op=put&root=app&p=" + hex("pkg/data/a.txt"), "POST", "hello"); ok(r.s === 200, "put");
 r = await call("net/fs?op=write&root=app&p=" + hex("pkg/data/a.txt") + "&off=3", "POST", "LO!"); ok(r.s === 200, "write");
 r = await call("net/fs?op=read&root=app&p=" + hex("pkg/data/a.txt") + "&off=0&len=100", "POST"); ok(txt(r) === "helLO!", "read " + txt(r));
@@ -71,3 +77,4 @@ rangeOK = false;
 r = await call("sysr/1/3/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "BCD", "bundled sysr no-range server");
 r = await call("sysr/5/2/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "FG" && rangeAsked === 2, "bundled sysr reuses whole file");
 r = await call("file/core-oj.jar"); ok(txt(r) === "OJ", "core-oj from bundle");
+process.exit(process.exitCode || 0);
