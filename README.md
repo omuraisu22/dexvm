@@ -1,9 +1,9 @@
 # DexVM
 
+**日本語** | [English](README.en.md)
+
 iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動かすための自作の実行環境です。
 ブラウザで試せるデモもあります: **https://omuraisu22.github.io/dexvm/**
-
-> **English summary:** DexVM is an experimental Android app runtime for iPad. A Dalvik bytecode (`classes.dex`) interpreter written in Swift is compiled to WebAssembly (SwiftWasm) and runs inside a `WKWebView` hosted by a Swift Playgrounds app. In "real mode" it boots an unmodified Android 17 `framework.jar`, with the `system_server` side (ActivityManager, PackageManager, WindowManager, …) re-implemented in Java (`sysjar/`). Native `.so` libraries run on a built-in ARM64 interpreter (incl. NEON) with a small ARM64→wasm JIT. A browser demo (GitHub Pages, `docs/`) runs the same wasm on desktop browsers. Status: experimental, work in progress. **License: TBD** (not decided yet).
 
 ## できること（いまの状態）
 
@@ -32,6 +32,7 @@ iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動
 | `web/` | WKWebView の中で動くページ（JS）。`tools/mkpage.py` で `app/DexVMPage.swift` に埋め込む |
 | `app/` | Swift Playgrounds のアプリ側（My App に入れるファイル） |
 | `docs/` | GitHub Pages のサイト（紹介ページと、ブラウザ版デモ `docs/demo/`） |
+| `docs/demo/android17/` | デモに付けている Android 17 のファイル（AOSP だけから作った物。ライセンスは中の `NOTICES/`） |
 | `tests/` | 試験用の小さなアプリ・Java・C のソース（ビルドした APK は入れていません） |
 | `tools/`, `scripts/` | ページの組み立て・wasm の確認・試験の道具 |
 
@@ -44,6 +45,7 @@ iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動
 - **`fwstubs.jar`** … 本物モードの隠し API に合わせるための型だけの jar。端末の dex から `scripts/home-scripts/dexstubs.py` で作ります
 - **Android 17 の端末ファイル**（本物モードで使う `android17/` フォルダ）… Google の著作物なので、このリポジトリには入れていません。
   `tools/android17/fetch_android17.py` が、Google の Android SDK のエミュレータ用システムイメージ（`system-images;android-37.0;google_apis;x86_64`）を dl.google.com から落として、要る 1418 個（ブートクラスパスの jar 52 個、`framework-res.apk`、フォント、CA 証明書、タイムゾーンなど）を取り出し、sha256 で確かめます。くわしくは [tools/android17/README.md](tools/android17/README.md)。
+  - 代わりに、オープンソースの物だけで作る道具もあります: `tools/android17-aosp/build_aosp_android17.py`（Robolectric の android-all 17 と AOSP の libcore などから作る。ブラウザ版デモに付けているのはこれ）。くわしくは [tools/android17-aosp/README.md](tools/android17-aosp/README.md)。
 
 スクリプトの中の `/home/user/...` は作った時の機械の場所です。ご自分の環境に合わせて直してください（ツールの場所は各 `build.sh` の先頭の `T=` で決めています）。
 
@@ -95,7 +97,8 @@ swift build -c release --product dexrun
 GitHub Pages で `docs/` を出しています。iPad アプリがしていること（フォルダのファイルを出す・アプリのデータを置く）を、`docs/demo/sw.js`（Service Worker）がブラウザの中で代わりにします。Service Worker が COOP・COEP のヘッダーを付けるので、スレッドあり版も動かせます。
 
 - 付いている試しのアプリ（`docs/demo/files/` の calc・timer など。この作業で書いた小さなアプリ）か、ご自分の APK を選んで動かします。ファイルはブラウザの中（IndexedDB）だけで使われ、送られません。
-- APK を動かすには Android 17 のファイルが要ります（`Hello.dex` だけは無しで動きます）。`tools/android17/` の道具で作った `android17` フォルダか、`--pack` で作った `android17.zip` を選びます（スマホのブラウザはフォルダを選べないので zip で）。
+- APK を動かすための Android 17 のファイルは、AOSP だけから作った物（`docs/demo/android17/`、約 150 MB）がデモに付いていて、最初からそれを使います。Service Worker は、アプリが使う所だけを Range で読みます。
+- `tools/android17/` の道具で Google の SDK のイメージから取り出した `android17` フォルダか、`--pack` で作った `android17.zip` を選ぶと、そちらを使うこともできます（スマホのブラウザはフォルダを選べないので zip で）。
 - 使えないもの: インターネット（ブラウザからは生の TCP・TLS が使えない）、アプリの中の WebView（iPad の WKWebView を使う機能）。DexVM 自身のログは日本語だけです
 - 紹介ページとデモの最初の画面は、日本語と English を切り替えられます。デモの画面では、ログの表示を右下（スマホでは上）のボタンで切り替えられます
 - デモのページ `docs/demo/run.html` は `tools/mkdemo.py` が `app/DexVMPage.swift` から作り、`docs/demo/run-extra.html`（ブラウザ版だけの足し物）を足します
@@ -103,6 +106,8 @@ GitHub Pages で `docs/` を出しています。iPad アプリがしている�
 
 ## ライセンス
 
-**未定です**（あとで決めます）。決まるまでは、作者の許可なく再配布・改変できない扱いになります。
+DexVM 自身のコードは**未定です**（あとで決めます）。決まるまでは、作者の許可なく再配布・改変できない扱いになります。
+
+`docs/demo/android17/` は AOSP などのオープンソースの物から作ったもので、それぞれのライセンス（Apache 2.0、GPL v2 + Classpath 例外、SIL OFL 1.1 など）に従います。くわしくは `docs/demo/android17/NOTICES/` と [tools/android17-aosp/README.md](tools/android17-aosp/README.md)。
 
 `Sources/CSQLite/` の SQLite はパブリックドメインです。Android は Google LLC の商標です。このプロジェクトは Google とは関係ありません。

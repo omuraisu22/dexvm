@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DexVM のブラウザ版デモ用の小さなフォントの設定（Roboto と Noto Sans CJK だけ）。DexVM の作者が書いた物 -->
+<familyset>
+  <family name="sans-serif">
+    <font supportedAxes="wght,ital">
+      Roboto-Regular.ttf
+      <axis tag="wdth" stylevalue="100.0"/>
+    </font>
+  </family>
+  <family name="sans-serif-condensed">
+    <font supportedAxes="wght,ital">
+      Roboto-Regular.ttf
+      <axis tag="wdth" stylevalue="75.0"/>
+    </font>
+  </family>
+  <family name="roboto">
+    <font supportedAxes="wght,ital">
+      Roboto-Regular.ttf
+      <axis tag="wdth" stylevalue="100.0"/>
+    </font>
+  </family>
+  <alias name="sans-serif-thin" to="sans-serif" weight="100" />
+  <alias name="sans-serif-light" to="sans-serif" weight="300" />
+  <alias name="sans-serif-medium" to="sans-serif" weight="500" />
+  <alias name="sans-serif-black" to="sans-serif" weight="900" />
+  <alias name="arial" to="sans-serif" />
+  <alias name="helvetica" to="sans-serif" />
+  <alias name="tahoma" to="sans-serif" />
+  <alias name="verdana" to="sans-serif" />
+  <alias name="serif" to="sans-serif" />
+  <alias name="monospace" to="sans-serif" />
+  <family lang="zh-Hans">
+    <font weight="400" style="normal" index="2" supportedAxes="wght" postScriptName="NotoSansCJKJP-Regular">NotoSansCJK-Regular.ttc</font>
+  </family>
+  <family lang="zh-Hant,zh-Bopo">
+    <font weight="400" style="normal" index="3" supportedAxes="wght" postScriptName="NotoSansCJKJP-Regular">NotoSansCJK-Regular.ttc</font>
+  </family>
+  <family lang="ja">
+    <font weight="400" style="normal" index="0" supportedAxes="wght" postScriptName="NotoSansCJKJP-Regular">NotoSansCJK-Regular.ttc</font>
+  </family>
+  <family lang="ko">
+    <font weight="400" style="normal" index="1" supportedAxes="wght" postScriptName="NotoSansCJKJP-Regular">NotoSansCJK-Regular.ttc</font>
+  </family>
+</familyset>

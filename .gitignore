@@ -11,3 +11,4 @@ out/
 !docs/demo/files/*.apk
 !docs/demo/files/*.dex
 .DS_Store
+!docs/demo/android17/**

@@ -27,12 +27,16 @@ progress { width: 100%; }
 <section>
 <h2 data-t="s1">1. Android 17 のファイル（APK を動かすのに要ります）</h2>
 <p id="sysinfo" class="note"></p>
+<p class="note" data-t="s1note" data-html="1">このデモには、AOSP（Android のオープンソース）だけから作った Android 17 のファイルが付いています（約 150 MB。アプリが使う所だけ読みます）。作り方はリポジトリの <code>tools/android17-aosp</code>、ライセンスは <a href="https://github.com/omuraisu22/dexvm/tree/main/docs/demo/android17/NOTICES">NOTICES</a> にあります。</p>
+<details><summary data-t="ownsum">自分で取り出した Android 17 のファイルを使う</summary>
+<p class="note" data-t="ownnote" data-html="1">Google の Android SDK のイメージから取り出した物（リポジトリの <code>tools/android17/fetch_android17.py</code> で作る。Google の著作物なので、このサイトには置いていません）を使うこともできます。<code>android17</code> フォルダを選ぶか、zip にまとめて選びます（スマホはフォルダを選べないので zip で）。</p>
 <div class="row">
   <button class="sub" id="pickzip" data-t="pickzip">android17 の zip を選ぶ…</button><input id="zip" type="file" accept=".zip,application/zip" hidden>
   <button class="sub" id="pickdir" data-t="pickdir">フォルダを選ぶ…</button><input id="dir" type="file" webkitdirectory multiple hidden>
 </div>
+<div class="row"><button class="sub" id="usebundle" data-t="usebundle">付いている物に戻す</button></div>
+</details>
 <progress id="prog" value="0" max="1" hidden></progress>
-<p class="note" data-t="s1note" data-html="1">Google の著作物なので、このサイトには置いていません。リポジトリの <code>tools/android17/fetch_android17.py</code> で、Google の Android SDK のイメージから作ってください（パソコンで約 30 秒・落とすのは約 2.1 GB）。できた <code>android17</code> フォルダを選ぶか、zip にまとめて選びます（スマホはフォルダを選べないので zip で）。</p>
 </section>
 
 <section>
@@ -40,12 +44,12 @@ progress { width: 100%; }
 <div class="row"><span data-t="samples">付いている試しのアプリ:</span> <span id="samples"></span></div>
 <div class="row"><button class="sub" id="pickapk" data-t="pickapk">APK を選ぶ…</button><input id="apk" type="file" accept=".apk,.dex,.jar,application/vnd.android.package-archive" multiple hidden></div>
 <div id="mine"></div>
-<p class="note" data-t="s2note">Hello.dex は Android 17 のファイルが無くても動きます（文字を出すだけのプログラム）。</p>
+<p class="note" data-t="s2note">Hello.dex は文字を出すだけのプログラムです。ほかは画面のあるアプリです（最初の起動は Android 17 のファイルを読むので少し待ちます）。</p>
 </section>
 
 <section>
 <h2 data-t="s3">3. 動かし方</h2>
-<div class="row"><label><input type="checkbox" id="real"> <span data-t="real">本物モード（Android 17 の framework.jar で動かす。普通のアプリはこちら）</span></label></div>
+<div class="row"><label><input type="checkbox" id="real" checked> <span data-t="real">本物モード（Android 17 の framework.jar で動かす。普通のアプリはこちら）</span></label></div>
 <div class="row"><label><input type="checkbox" id="mt" checked> <span data-t="mt">スレッドあり（dexvm-mt.wasm。本物モードの時だけ）</span></label></div>
 <div class="row"><label><input type="checkbox" id="jit"> <span data-t="jit">JIT で実行</span></label> <label><input type="checkbox" id="go"> <span data-t="go">Go 版（メモリ少なめ）としてアプリに見せる</span></label></div>
 </section>
@@ -68,18 +72,21 @@ progress { width: 100%; }
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const SAMPLES = ["Hello.dex", "calc.apk", "timer.apk", "memo.apk", "paint.apk", "lay.apk"];
+const SAMPLES = ["Hello.dex", "calc.apk", "timer.apk", "memo.apk", "paint.apk"];
 const EN = {
   title: "DexVM browser demo", back: "← Back to DexVM", local: "Files you pick stay inside this browser (IndexedDB) and are never uploaded.",
   s1: "1. Android 17 files (needed to run APKs)", pickzip: "Choose android17 zip…", pickdir: "Choose folder…",
-  s1note: 'They are Google\'s copyrighted files, so this site does not host them. Make them with <code>tools/android17/fetch_android17.py</code> in the repository, which extracts them from Google\'s Android SDK system image (about 30 s on a PC, 2.1 GB download). Then choose the <code>android17</code> folder, or a zip of it (phones cannot pick folders, so use a zip).',
-  s2: "2. App to run", samples: "Bundled sample apps:", pickapk: "Choose APK…", s2note: "Hello.dex runs without the Android 17 files (it only prints text).",
+  s1note: 'This demo comes with Android 17 files built only from AOSP (the Android Open Source Project), about 150 MB; only the parts an app uses are read. See <code>tools/android17-aosp</code> in the repository for how they are built, and <a href="https://github.com/omuraisu22/dexvm/tree/main/docs/demo/android17/NOTICES">NOTICES</a> for the licenses.',
+  ownsum: "Use Android 17 files you extracted yourself",
+  ownnote: 'You can also use files extracted from Google\'s Android SDK system image (made with <code>tools/android17/fetch_android17.py</code> in the repository; they are Google\'s copyrighted files, so this site does not host them). Choose the <code>android17</code> folder, or a zip of it (phones cannot pick folders, so use a zip).',
+  usebundle: "Go back to the bundled files", sysBundled: "Using the bundled Android 17 files (built from AOSP).", sysOwn: n => "Using your own Android 17 files (" + n + " files).",
+  s2: "2. App to run", samples: "Bundled sample apps:", pickapk: "Choose APK…", s2note: "Hello.dex only prints text. The others are apps with a screen (the first start takes a moment while the Android 17 files are read).",
   s3: "3. How to run", real: "Real mode (runs on the real Android 17 framework.jar; use this for normal apps)", mt: "With threads (dexvm-mt.wasm, real mode only)",
   jit: "Run with JIT", go: "Present as an Android Go (low-RAM) device",
   s4: "4. Files saved by apps", clear: "Delete picked files and app data", s5: "Not available in the browser version",
   no1: "Internet (the iPad app uses the device's network; browsers cannot open raw TCP/TLS)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
   no3: "DexVM's own log is Japanese only",
-  none: "None yet", needSys: "needs the Android 17 files", sysNone: "Android 17 files: not loaded yet.", sysSome: n => "Android 17 files: " + n + " loaded.",
+  none: "None yet",
   sysBad: " (bootclasspath.txt or core-oj.jar is missing)", ready: coi => "Ready. Threads (shared memory): " + (coi ? "available" : "not available (runs without threads)"),
   noSW: "This browser cannot use Service Workers, so the demo cannot run.", failed: "Could not start: ", mine: "Your apps:",
   loading: (a, b) => "Reading " + a + " / " + b + "…", confirm: "Delete the picked files and app data from this browser?", noDir: "No android17 files were found in that zip/folder.",
@@ -103,7 +110,7 @@ function applyLang() {
 }
 let envFn = null;
 Object.assign(JA, {
-  none: "まだありません", needSys: "Android 17 のファイルが要ります", sysNone: "Android 17 のファイル: まだありません。", sysSome: n => "Android 17 のファイル: " + n + " 個あります。",
+  none: "まだありません", sysBundled: "付いている Android 17 のファイル（AOSP から作った物）を使います。", sysOwn: n => "自分で用意した Android 17 のファイルを使います（" + n + " 個）。",
   sysBad: "（bootclasspath.txt か core-oj.jar が見当たりません）", ready: coi => "準備できました。スレッド（共有メモリ）: " + (coi ? "使えます" : "使えません（スレッドなしで動きます）"),
   noSW: "このブラウザは Service Worker が使えないので、デモを動かせません。", failed: "準備できませんでした: ", mine: "選んだアプリ:",
   loading: (a, b) => "読み込み中 " + a + " / " + b + "…", confirm: "選んだファイルと、アプリが保存したデータを、このブラウザから消しますか？", noDir: "zip かフォルダの中に android17 のファイルが見つかりません。",
@@ -212,11 +219,10 @@ async function addApks(list) {
   await refresh();
 }
 
-let hasSys = false;
 function runLink(name) {
   const q = new URLSearchParams({ file: name, cls: "" });
   const isApk = /\.apk$/i.test(name);
-  const real = $("real").checked && isApk && hasSys;
+  const real = $("real").checked && isApk;
   if (real) q.set("real", "1");
   if (real && $("mt").checked && self.crossOriginIsolated) q.set("mt", "1");
   if ($("jit").checked) q.set("jit", "1");
@@ -226,19 +232,18 @@ function runLink(name) {
 function button(name, sub) {
   const b = document.createElement("button");
   b.textContent = name; if (sub) b.className = "sub";
-  if (/\.apk$/i.test(name) && !hasSys) { b.disabled = true; b.title = T("needSys"); }
   b.onclick = () => runLink(name);
   return b;
 }
 
 async function refresh() {
   const sys = await allKeys("sys");
-  const ok = sys.includes("bootclasspath.txt") && sys.includes("apex/com.android.art/javalib/core-oj.jar");
-  hasSys = ok;
+  const own = sys.includes("bootclasspath.txt");
+  const ok = !own || sys.includes("apex/com.android.art/javalib/core-oj.jar");
   const si = $("sysinfo");
   si.className = "note " + (ok ? "ok" : "warn");
-  si.textContent = sys.length ? T("sysSome", sys.length) + (ok ? "" : T("sysBad")) : T("sysNone");
-  $("real").disabled = !ok; if (!ok) $("real").checked = false;
+  si.textContent = own ? T("sysOwn", sys.length) + (ok ? "" : T("sysBad")) : T("sysBundled");
+  $("usebundle").hidden = !sys.length;
   $("mt").disabled = !self.crossOriginIsolated;
   const s = $("samples"); s.textContent = "";
   for (const n of SAMPLES) s.append(button(n, true), " ");
@@ -277,6 +282,7 @@ async function refresh() {
     await putSys(list);
   };
   $("apk").onchange = e => addApks(e.target.files);
+  $("usebundle").onclick = async () => { await tx("sys", "readwrite", s => s.clear()); await refresh(); };
   $("clear").onclick = async () => {
     if (!confirm(T("confirm"))) return;
     await tx(["files", "sys", "appfs", "exports"], "readwrite", (...st) => st.forEach(x => x.clear()));

@@ -3,10 +3,20 @@ import fs from "node:fs";
 import vm from "node:vm";
 const code = fs.readFileSync(process.argv[2], "utf8");
 const listeners = {};
-const statics = { "files/dexvm-sys.jar": "SYSJAR", "run.html": "<html>page</html>" };
+const statics = { "files/dexvm-sys.jar": "SYSJAR", "run.html": "<html>page</html>",
+  "android17/index.txt": "bootclasspath.txt\t11\nsystem/framework/framework.jar\t10\nsystem/fonts/a b.ttf\t3\napex/com.android.art/javalib/core-oj.jar\t2\n",
+  "android17/bootclasspath.txt": "dexvm-sys\nX", "android17/system/framework/framework.jar": "ABCDEFGHIJ", "android17/system/fonts/a%20b.ttf": "TTF",
+  "android17/apex/com.android.art/javalib/core-oj.jar": "OJ" };
+let rangeOK = true, rangeAsked = 0;
 const ctx = { console, indexedDB, Response, Request, Headers, Blob, URL, TextDecoder, TextEncoder, Uint8Array, Promise, Date, Math, Object, String, Number, JSON, Set, Map, parseInt,
   self: { addEventListener: (n, f) => (listeners[n] = f), skipWaiting() {}, clients: { claim() {} }, registration: { scope: "https://x.github.io/dexvm/demo/" } },
-  fetch: async r => { const u = new URL(r instanceof Request ? r.url : String(r)); const k = u.pathname.replace("/dexvm/demo/", ""); return k in statics ? new Response(statics[k], { headers: { "Content-Type": "text/html" } }) : new Response("", { status: 404 }); } };
+  fetch: async (r, init) => {
+    const u = new URL(r instanceof Request ? r.url : String(r)); const k = u.pathname.replace("/dexvm/demo/", "");
+    if (!(k in statics)) return new Response("", { status: 404 });
+    const range = init && init.headers && init.headers.Range;
+    if (range) { rangeAsked++; if (rangeOK) { const [, a, b] = range.match(/bytes=(\d+)-(\d+)/); return new Response(statics[k].slice(+a, +b + 1), { status: 206 }); } }
+    return new Response(statics[k], { headers: { "Content-Type": "text/html" } });
+  } };
 ctx.addEventListener = ctx.self.addEventListener;
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const call = async (path, method = "GET", body) => {
@@ -48,3 +58,16 @@ r = await call("net/fs?op=read&root=shared&p=" + hex("x/../y") + "&off=0&len=1",
 r = await call("net/fs?op=mkdir&root=app&p=" + hex("q/r"), "POST"); r = await call("net/fs?op=ls&root=app&p=" + hex("q"), "POST"); ok(txt(r) === "d\tq/r", "mkdir+ls sub " + txt(r));
 r = await call("net/export?name=Download%2Fv.mp4", "POST", "VID"); ok(r.s === 200, "export");
 r = await call("net/fs?op=ls&root=app&p=", "GET"); ok(r.s === 405, "net GET refused");
+// 付いている android17（自分の物を消した後）
+await new Promise(ok => { const t = db.transaction("sys", "readwrite"); t.objectStore("sys").clear(); t.oncomplete = ok; });
+r = await call("sys/bootclasspath.txt"); ok(txt(r) === "dexvm-sys\nX", "bundled sys");
+r = await call("sysls/system/framework"); ok(txt(r) === "framework.jar\t10", "bundled sysls");
+r = await call("sysls/"); ok(txt(r) === "bootclasspath.txt\t11", "bundled sysls root");
+r = await call("sysx/system/fonts/a%20b.ttf"); ok(r.b[0] === 1 && txt({ b: r.b.slice(1) }) === "TTF", "bundled sysx encoded name");
+r = await call("sysr/2/4/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "CDEF" && r.b[0] === 1 && rangeAsked === 1, "bundled sysr range");
+r = await call("sysr/8/4/system/framework/framework.jar"); ok(r.s === 416, "bundled sysr past end");
+r = await call("sysr/0/1/system/framework/nothere.jar"); ok(r.s === 404, "bundled sysr missing");
+rangeOK = false;
+r = await call("sysr/1/3/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "BCD", "bundled sysr no-range server");
+r = await call("sysr/5/2/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "FG" && rangeAsked === 2, "bundled sysr reuses whole file");
+r = await call("file/core-oj.jar"); ok(txt(r) === "OJ", "core-oj from bundle");

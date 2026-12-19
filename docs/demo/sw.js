@@ -2,7 +2,8 @@
 // iPad アプリ（DexVMView.swift の DexVMFiles）が出しているものを、ブラウザの中で代わりに出す:
 //   run.html             … DexVM のページ（app/DexVMPage.swift と同じ中身）
 //   file/<名前>          … 選んだフォルダのファイル（無ければ demo/files/ の同梱ファイル）
-//   sys/・sysx/・sysls/・sysr/ … 選んだフォルダの android17/ の中（本物モード用。端末から自分で取り出したもの）
+//   sys/・sysx/・sysls/・sysr/ … android17/ の中（本物モード用）。自分で選んだ物（IndexedDB）があればそれ、
+//                          無ければデモに付いている demo/android17/（AOSP だけから作った物。一覧は android17/index.txt）
 //   net/fs               … アプリのデータの読み書き（ブラウザの IndexedDB に置く）
 //   net/export           … アプリが共有ストレージに保存したファイル（デモの画面から取り出せる）
 //   net/<ほか>           … インターネット。ブラウザからは生の TCP・TLS が使えないので、いつも失敗を返す
@@ -60,36 +61,84 @@ function devPath(rest) {
   return parts.join("/");
 }
 
-async function serveSys(kind, rest) {
+// 自分で選んだ android17 があるか（無ければ付いている物を使う）
+const useOwn = async () => !!(await get("sys", "bootclasspath.txt"));
+let bundleIndex = null;   // 付いている android17 の「場所 → 大きさ」
+async function bundleList(base) {
+  if (!bundleIndex) {
+    const r = await fetch(new URL("android17/index.txt", base));
+    if (!r.ok) throw new Error("android17/index.txt " + r.status);
+    const m = new Map();
+    for (const line of (await r.text()).split("\n")) { const t = line.split("\t"); if (t.length === 2) m.set(t[0], +t[1]); }
+    bundleIndex = m;
+  }
+  return bundleIndex;
+}
+const bundleURL = (base, p) => new URL("android17/" + p.split("/").map(encodeURIComponent).join("/"), base);
+const whole = new Map();   // Range が使えなかった時に丸ごと取った物（いくつかだけ持つ）
+async function bundleSlice(base, p, off, len) {
+  if (!whole.has(p)) {
+    const r = await fetch(bundleURL(base, p), { headers: { Range: "bytes=" + off + "-" + (off + len - 1) } });
+    if (r.status === 206) return await r.blob();
+    if (!r.ok) return null;
+    whole.set(p, await r.blob());
+    while (whole.size > 3) whole.delete(whole.keys().next().value);
+  }
+  return whole.get(p).slice(off, off + len);
+}
+
+async function serveSys(kind, rest, base) {
   const p = devPath(rest);
   if (p === null) return reply("", 404, "text/plain");
+  const own = await useOwn();
   if (kind === "sysls") {
     const pre = p ? p + "/" : "", lines = [], seen = new Set();
-    for (const k of await keys("sys")) {
-      if (!k.startsWith(pre)) continue;
-      const n = k.slice(pre.length);
-      if (!n || n.includes("/") || seen.has(n)) continue;
-      const f = await get("sys", k); seen.add(n); lines.push(n + "\t" + f.size);
+    if (own) {
+      for (const k of await keys("sys")) {
+        if (!k.startsWith(pre)) continue;
+        const n = k.slice(pre.length);
+        if (!n || n.includes("/") || seen.has(n)) continue;
+        const f = await get("sys", k); seen.add(n); lines.push(n + "\t" + f.size);
+      }
+    } else {
+      for (const [k, size] of await bundleList(base)) {
+        if (!k.startsWith(pre)) continue;
+        const n = k.slice(pre.length);
+        if (!n || n.includes("/") || seen.has(n)) continue;
+        seen.add(n); lines.push(n + "\t" + size);
+      }
     }
     lines.sort();
     return reply(lines.join("\n"), 200, "text/plain; charset=utf-8");
   }
-  const f = await get("sys", p);
+  let f = null;
+  if (own) f = await get("sys", p);
+  else if ((await bundleList(base)).has(p)) { const r = await fetch(bundleURL(base, p)); if (r.ok) f = await r.blob(); }
   if (!f) return reply("", 404, "text/plain");
   if (kind === "sysx") return reply(await prefixed(f));
   return reply(f, 200, /\.(ttf|otf)$/i.test(p) ? "font/ttf" : "application/octet-stream");
 }
 
-async function serveRange(rest) {
+async function serveRange(rest, base) {
   const m = rest.match(/^(\d+)\/(\d+)\/(.*)$/);
   if (!m) return reply("", 400, "text/plain");
   const off = +m[1], len = +m[2];
   if (len > 64 << 20) return reply("", 400, "text/plain");
   const p = devPath(m[3]);
-  const f = p === null ? null : await get("sys", p);
-  if (!f) return reply("", 404, "text/plain");
-  if (off + len > f.size) return reply("", 416, "text/plain");
-  return reply(await prefixed(f.slice(off, off + len)));
+  if (p === null) return reply("", 404, "text/plain");
+  if (await useOwn()) {
+    const f = await get("sys", p);
+    if (!f) return reply("", 404, "text/plain");
+    if (off + len > f.size) return reply("", 416, "text/plain");
+    return reply(await prefixed(f.slice(off, off + len)));
+  }
+  const size = (await bundleList(base)).get(p);
+  if (size === undefined) return reply("", 404, "text/plain");
+  if (off + len > size) return reply("", 416, "text/plain");
+  if (len === 0) return reply(new Uint8Array([1]));
+  const b = await bundleSlice(base, p, off, len);
+  if (!b || b.size !== len) return reply("", 502, "text/plain");
+  return reply(await prefixed(b));
 }
 
 async function serveFile(base, name, req) {
@@ -97,11 +146,12 @@ async function serveFile(base, name, req) {
   if (!name || name.includes("/") || name === "." || name === "..") return reply("", 404, "text/plain");
   const f = await get("files", name);
   if (f) return reply(f);
-  // 自前部品モードの core-oj.jar・core-libart.jar は、選んだ android17/ の中の物を使う（tools/android17 で作ったフォルダ）
+  // 自前部品モードの core-oj.jar・core-libart.jar は、android17/ の中の物を使う（選んだ物か、付いている物）
   const inArt = { "core-oj.jar": 1, "core-libart.jar": 1, "okhttp.jar": 1, "bouncycastle.jar": 1, "apache-xml.jar": 1 };
   if (inArt[name]) {
-    const g = await get("sys", "apex/com.android.art/javalib/" + name);
-    if (g) return reply(g);
+    const k = "apex/com.android.art/javalib/" + name;
+    if (await useOwn()) { const g = await get("sys", k); if (g) return reply(g); }
+    else if ((await bundleList(base)).has(k)) { const r = await fetch(bundleURL(base, k)); if (r.ok) return reply(await r.blob()); }
   }
   // 選んだフォルダに無ければ、デモに付いている物（dexvm-sys.jar・dexvm-framework.jar・試しのアプリ）
   const r = await fetch(new URL("files/" + encodeURIComponent(name), base));
@@ -239,8 +289,8 @@ self.addEventListener("fetch", e => {
       if (kind === "net") return e.request.method === "POST" ? await serveNet(tail, url, e.request) : reply("POST だけ受けます", 405, "text/plain; charset=utf-8");
       if (e.request.method !== "GET") return reply("", 405, "text/plain");
       if (kind === "file") return await serveFile(scope, tail, e.request);
-      if (kind === "sysr") return await serveRange(tail);
-      return await serveSys(kind, tail);
+      if (kind === "sysr") return await serveRange(tail, scope);
+      return await serveSys(kind, tail, scope);
     } catch (err) {
       return reply(String(err), 500, "text/plain; charset=utf-8");
     }
