@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="layout_constraintTop_toTopOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintTop_toBottomOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintStart_toStartOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintStart_toEndOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintEnd_toEndOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintBottom_toBottomOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+    <attr name="layout_constraintBottom_toTopOf" format="reference|enum"><enum name="parent" value="0"/></attr>
+</resources>

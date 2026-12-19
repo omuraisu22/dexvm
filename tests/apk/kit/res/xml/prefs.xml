@@ -1,0 +1,6 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <SwitchPreferenceCompat android:key="dark" android:title="Dark mode" android:summary="Try a switch" />
+    <EditTextPreference android:key="name" android:title="Name" android:defaultValue="DexVM" />
+    <ListPreference android:key="size" android:title="Size" android:entries="@array/sizes" android:entryValues="@array/sizes" android:defaultValue="M" />
+    <CheckBoxPreference android:key="check" android:title="A checkbox" />
+</PreferenceScreen>

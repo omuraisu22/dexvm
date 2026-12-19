@@ -1,0 +1,6 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/act_clear" android:title="@string/clear" android:icon="@drawable/star" android:showAsAction="ifRoom" />
+    <item android:id="@+id/act_color" android:title="色をえらぶ" />
+    <item android:id="@+id/act_thick" android:title="太い線" android:checkable="true" />
+    <item android:id="@+id/act_about" android:title="このアプリについて" android:orderInCategory="100" />
+</menu>

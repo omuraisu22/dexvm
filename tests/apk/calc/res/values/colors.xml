@@ -1,0 +1,6 @@
+<resources>
+    <color name="display_bg">#FF263238</color>
+    <color name="display_fg">#FFFFFFFF</color>
+    <color name="op">#FFFF9800</color>
+    <color name="accent">#FF3F51B5</color>
+</resources>

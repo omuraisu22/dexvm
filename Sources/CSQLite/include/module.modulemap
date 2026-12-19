@@ -1,0 +1,4 @@
+module CSQLite {
+    header "dexvm_sqlite.h"
+    export *
+}

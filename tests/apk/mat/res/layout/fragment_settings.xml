@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_layout" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:hint="あなたの名前">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/dark" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="通知を受け取る" android:layout_marginTop="12dp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/save" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="保存" android:layout_marginTop="12dp" />
+    <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textSize="16sp" />
+</LinearLayout>

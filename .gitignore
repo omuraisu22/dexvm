@@ -1,0 +1,13 @@
+.build/
+out/
+*.class
+*.dex
+*.apk
+*.so
+*.wasm
+!docs/demo/*.wasm
+*.jar
+!docs/demo/files/*.jar
+!docs/demo/files/*.apk
+!docs/demo/files/*.dex
+.DS_Store

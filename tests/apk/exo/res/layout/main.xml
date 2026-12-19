@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="240dp" android:background="#000000">
+        <SurfaceView android:id="@+id/surface" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/over" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#ffffff" android:text="over" />
+    </FrameLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/dash" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="DASH" />
+        <Button android:id="@+id/file" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FILE" />
+        <Button android:id="@+id/pp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PP" />
+        <Button android:id="@+id/seek" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SEEK" />
+    </LinearLayout>
+    <TextView android:id="@+id/state" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="-" />
+</LinearLayout>

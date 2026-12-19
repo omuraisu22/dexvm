@@ -1,0 +1,12 @@
+const fs=require('fs'), path=require('path');
+const mock=require('./mock.js');
+const src=fs.readFileSync(process.argv[2],'utf8'); const ops=fs.readFileSync(process.argv[3],'utf8');
+const DexGfx = new Function(src + '\nreturn DexGfx;')();
+const wins=new Map(), errs=[];
+const g=new DexGfx({ windowCanvas:(id,w,h)=>{ let c=wins.get(id); if(!c){c=new mock.Canvas(); wins.set(id,c);} return c; }, windowPlace(){}, blob:()=>null, fontUrl:()=>null, onImageReady(){}, onPresent(){}, onError:m=>errs.push(m) });
+const orig=console.warn; console.warn=(...a)=>errs.push(a.map(String).join(' ').slice(0,120));
+g.run(ops);
+const crypto=require('crypto');
+for (const [id,c] of wins) console.log('win',id,c.width+'x'+c.height, crypto.createHash('md5').update(c.data).digest('hex'));
+console.log('canvases created', mock.stats().created, 'errors', errs.length, errs.slice(0,5));
+if (g.report) console.log(g.report().join('\n'));

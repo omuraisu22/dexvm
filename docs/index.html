@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DexVM — iPad で Android アプリを動かす</title>
+<style>
+body { font: 16px -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; color: #222; line-height: 1.75; }
+h1 { font-size: 34px; margin: 8px 0 0; } .lead { font-size: 18px; color: #444; margin-top: 4px; }
+h2 { font-size: 21px; border-bottom: 2px solid #3f51b5; padding-bottom: 4px; margin-top: 36px; }
+.en { color: #666; font-size: 14px; border-left: 3px solid #ccc; padding-left: 10px; }
+.btn { display: inline-block; background: #3f51b5; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 22px; margin: 6px 8px 6px 0; }
+.btn.sub { background: #fff; color: #3f51b5; border: 1px solid #3f51b5; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.flow span { background: #eef0fb; border-radius: 8px; padding: 6px 10px; } .flow b { color: #888; font-weight: normal; }
+ul { padding-left: 22px; } code { background: #f3f3f3; padding: 0 4px; border-radius: 4px; }
+footer { margin-top: 48px; color: #888; font-size: 13px; }
+</style></head><body>
+<h1>DexVM</h1>
+<p class="lead">iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動かす実験的な実行環境です。</p>
+<p class="en">DexVM is an experimental runtime that runs Android apps (APKs) on iPad, inside a Swift Playgrounds app. The VM is written in Swift and compiled to WebAssembly.</p>
+<p><a class="btn" href="demo/">ブラウザで試す（デモ）</a><a class="btn sub" href="https://github.com/omuraisu22/dexvm">ソース（GitHub）</a></p>
+
+<h2>しくみ</h2>
+<div class="flow"><span>APK（classes.dex・資源・.so）</span><b>→</b><span>DexVM（Swift → wasm）</span><b>→</b><span>WKWebView の中のページ（canvas・音・動画）</span><b>→</b><span>iPad の画面</span></div>
+<ul>
+<li>Dalvik のバイトコード（<code>classes.dex</code>）を Swift で書いたインタプリタで動かします。よく使う部分は wasm に直す JIT もあります。</li>
+<li>「本物モード」では Android 17 の本物の <code>framework.jar</code> を読み込み、システム側のサービス（ActivityManager・PackageManager・WindowManager など）を Java で自前に作って答えます。</li>
+<li>ネイティブライブラリ（<code>.so</code>）は ARM64 の命令（NEON 含む）を解く CPU エミュと、bionic・JNI の代わりで動かします。</li>
+<li>画面は canvas に描き、タッチ・キーボード・音・動画（WebCodecs）・ファイル保存に対応しています。</li>
+</ul>
+
+<h2>いまの状態</h2>
+<ul>
+<li>動画アプリの NewPipe で、検索から動画の再生まで動いています（iPad 実機）。</li>
+<li>まだ実験段階です。動かないアプリもたくさんあります。Google Play 開発者サービスに頼るアプリは動きません。</li>
+</ul>
+
+<h2>ブラウザ版デモについて</h2>
+<p>同じ DexVM を、パソコンのブラウザ（Chrome・Edge・Firefox）で動かせるようにしたものです。付いている小さな試しのアプリか、ご自分の APK を選んで動かします。ファイルはブラウザの中だけで使われ、どこにも送られません。</p>
+<ul>
+<li>インターネットと、アプリの中の WebView は使えません（iPad アプリ版だけの機能です）。</li>
+<li>本物モードには Android 17 の端末ファイルが要ります。著作権のあるファイルなので同梱していません。ご自分の端末から取り出してください。</li>
+</ul>
+
+<h2>作り方</h2>
+<p>ビルドの手順と、別に用意するもの（Swift 6.1 の wasm SDK・Android SDK・端末ファイル）は <a href="https://github.com/omuraisu22/dexvm#readme">README</a> にあります。</p>
+
+<footer>DexVM ・ ライセンスは未定です（License: TBD）。SQLite はパブリックドメインです。Android は Google LLC の商標です。このプロジェクトは Google とは関係ありません。</footer>
+</body></html>

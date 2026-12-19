@@ -1,0 +1,6 @@
+package android.graphics;
+
+public class LinearGradient extends Shader {
+    public LinearGradient(float x0, float y0, float x1, float y1, int c0, int c1, TileMode t) { dexvmColor = c0; }
+    public LinearGradient(float x0, float y0, float x1, float y1, int[] colors, float[] pos, TileMode t) { dexvmColor = colors[0]; }
+}

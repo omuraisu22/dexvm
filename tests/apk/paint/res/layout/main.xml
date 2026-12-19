@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+        <ImageView android:id="@+id/star" android:layout_width="40dp" android:layout_height="40dp" android:src="@drawable/star" />
+        <ImageView android:id="@+id/ball" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ball" />
+        <TextView android:id="@+id/info" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp" android:text="指でなぞって描いてね" />
+        <Button android:id="@+id/clear" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/clear" android:textColor="#FFFFFF" android:background="@drawable/round_btn" />
+    </LinearLayout>
+    <com.example.paint.DrawView android:id="@+id/draw" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+</LinearLayout>

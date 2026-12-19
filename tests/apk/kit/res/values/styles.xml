@@ -1,0 +1,4 @@
+<resources>
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar" />
+    <string name="app_name">Kit</string>
+</resources>

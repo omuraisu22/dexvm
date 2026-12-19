@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">メモ帳</string>
+    <string name="edit_title">メモを書く</string>
+    <string name="new_memo">＋ 新しいメモ</string>
+    <string name="empty">メモはまだありません。\n下のボタンで書きはじめましょう。</string>
+    <string name="save">保存</string>
+    <string name="delete">削除</string>
+    <string name="hint">ここにメモを書きます</string>
+</resources>

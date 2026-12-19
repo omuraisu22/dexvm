@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+    <EditText android:id="@+id/url" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="https://example.com/" android:inputType="textUri" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/get" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="読み込む" />
+        <Button android:id="@+id/dns" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="名前を調べる" />
+        <Button android:id="@+id/sock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Socket" />
+    </LinearLayout>
+    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textStyle="bold" android:text="ボタンを押してください" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/out" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" />
+    </ScrollView>
+</LinearLayout>
