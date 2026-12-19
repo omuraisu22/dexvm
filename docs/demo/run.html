@@ -4215,6 +4215,7 @@ body.max #maxbar { display:flex; }
 </style>
 <div id="demobar"><a href="./" id="demoback">← デモの最初へ</a><span id="netchip"></span><button id="restart" type="button" hidden>この広さで起動し直す</button><button id="maxbtn" type="button">画面を最大化</button><button id="logtoggle" type="button">ログを隠す</button></div>
 <div id="maxbar"><button id="maxrestart" type="button" hidden>この広さで起動し直す</button><button id="maxexit" type="button">元に戻す</button></div>
+<script src="netfetch.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -4293,7 +4294,10 @@ body.max #maxbar { display:flex; }
   const pending = new Map();
   const enc = new TextEncoder(), dec = new TextDecoder();
   const showNet = (on, text) => { chip.className = on ? "on" : ""; chip.textContent = text; };
-  showNet(false, relay ? L("ネット: 中継につないでいます…", "Net: connecting to relay…") : L("ネット: なし", "Net: off"));
+  showNet(false, relay ? L("ネット: 中継につないでいます…", "Net: connecting to relay…") : L("ネット: ブラウザ（CORS のサイトだけ）", "Net: browser (CORS sites only)"));
+  if (!relay) chip.title = L("中継なし: アプリの HTTP・HTTPS をブラウザの fetch で取りに行きます。よそのページから読むのを許しているサイト（CORS）だけ読めます",
+    "No relay: apps' HTTP/HTTPS goes through the browser's fetch. Only sites that allow cross-origin reads (CORS) work");
+  if (window.DexFetchNet) DexFetchNet.setLog(m => { if (window.dexReal && dexReal.vm && dexReal.vm.emit) dexReal.vm.emit(m + "\n"); });
   if (relay) chip.title = relay;
   const failAll = msg => { for (const [, f] of pending) f([502, enc.encode(msg).buffer]); pending.clear(); };
   const open = () => {
@@ -4321,8 +4325,11 @@ body.max #maxbar { display:flex; }
     return opening;
   };
   const ask = async (op, search, body) => {
-    if (!relay) return [503, enc.encode(L("インターネットを使うには、中継（リポジトリの tools/demo-relay/dexvm_relay.py）を動かして、デモの最初の画面で中継の場所を入れてください",
-      "To use the Internet, run the relay (tools/demo-relay/dexvm_relay.py in the repository) and enter its address on the demo's start page")).buffer];
+    if (!relay) {
+      if (!window.DexFetchNet) return [503, enc.encode("netfetch.js が読めません").buffer];
+      const q = {}; for (const [k, v] of new URLSearchParams(search)) q[k] = v;
+      return await DexFetchNet.handle(op, q, body);
+    }
     let s;
     try { s = await open(); } catch (_) { return [502, enc.encode(L("中継（" + relay + "）につながりません。dexvm_relay.py が動いているか確かめてください", "Cannot reach the relay (" + relay + "). Check that dexvm_relay.py is running")).buffer]; }
     const q = {}; for (const [k, v] of new URLSearchParams(search)) q[k] = v;

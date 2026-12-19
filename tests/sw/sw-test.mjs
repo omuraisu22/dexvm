@@ -8,7 +8,15 @@ const statics = { "files/dexvm-sys.jar": "SYSJAR", "run.html": "<html>page</html
   "android17/bootclasspath.txt": "dexvm-sys\nX", "android17/system/framework/framework.jar": "ABCDEFGHIJ", "android17/system/fonts/a%20b.ttf": "TTF",
   "android17/apex/com.android.art/javalib/core-oj.jar": "OJ" };
 let rangeOK = true, rangeAsked = 0, fakePages = [];
-const ctx = { MessageChannel, URLSearchParams, setTimeout, clearTimeout, console, indexedDB, Response, Request, Headers, Blob, URL, TextDecoder, TextEncoder, Uint8Array, Promise, Date, Math, Object, String, Number, JSON, Set, Map, parseInt,
+// Cache Storage の代わり（メモリだけ）
+const store = new Map();
+const fakeCaches = {
+  keys: async () => [...store.keys()], delete: async n => store.delete(n),
+  open: async n => { if (!store.has(n)) store.set(n, new Map()); const m = store.get(n);
+    return { put: async (k, r) => { m.set(String(k), new Uint8Array(await r.arrayBuffer())); },
+             match: async k => m.has(String(k)) ? new Response(m.get(String(k))) : undefined,
+             keys: async () => [...m.keys()].map(u => new Request(u)) }; } };
+const ctx = { caches: fakeCaches, crypto: globalThis.crypto, MessageChannel, URLSearchParams, setTimeout, clearTimeout, console, indexedDB, Response, Request, Headers, Blob, URL, TextDecoder, TextEncoder, Uint8Array, Promise, Date, Math, Object, String, Number, JSON, Set, Map, parseInt,
   self: { addEventListener: (n, f) => (listeners[n] = f), skipWaiting() {}, clients: { claim() {}, matchAll: async () => fakePages }, registration: { scope: "https://x.github.io/dexvm/demo/" } },
   fetch: async (r, init) => {
     const u = new URL(r instanceof Request ? r.url : String(r)); const k = u.pathname.replace("/dexvm/demo/", "");
@@ -20,7 +28,7 @@ const ctx = { MessageChannel, URLSearchParams, setTimeout, clearTimeout, console
 ctx.addEventListener = ctx.self.addEventListener;
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const call = async (path, method = "GET", body) => {
-  let p; const e = { request: new Request("https://x.github.io/dexvm/demo/" + path, { method, body }), respondWith: x => (p = x) };
+  let p; const e = { request: new Request("https://x.github.io/dexvm/demo/" + path, { method, body }), respondWith: x => (p = x), waitUntil: () => {} };
   listeners.fetch(e); if (!p) return null;
   const r = await p; return { s: r.status, h: r.headers, b: new Uint8Array(await r.arrayBuffer()) };
 };
@@ -50,6 +58,7 @@ fakePages = [{ url: "https://x.github.io/dexvm/demo/run.html?relay=ws://127.0.0.
 r = await call("net/open?ip=01020304&port=80", "POST", "B"); ok(r.s === 200 && txt(r) === "open?ip=01020304&port=80:B", "net to page " + txt(r));
 fakePages = [];
 r = await call("run.html?relay=ws://127.0.0.1:8099"); ok(r.h.get("content-security-policy").includes("connect-src 'self' ws://127.0.0.1:8099 "), "csp relay");
+r = await call("run.html?file=a.apk"); ok(r.h.get("content-security-policy").includes("connect-src 'self' https: "), "csp fetch mode");
 r = await call("run.html?relay=ws://a;script-src%20*"); ok(!r.h.get("content-security-policy").includes("script-src *"), "csp relay injection");
 r = await call("net/fs?op=put&root=app&p=" + hex("pkg/data/a.txt"), "POST", "hello"); ok(r.s === 200, "put");
 r = await call("net/fs?op=write&root=app&p=" + hex("pkg/data/a.txt") + "&off=3", "POST", "LO!"); ok(r.s === 200, "write");
@@ -73,8 +82,11 @@ r = await call("sysx/system/fonts/a%20b.ttf"); ok(r.b[0] === 1 && txt({ b: r.b.s
 r = await call("sysr/2/4/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "CDEF" && r.b[0] === 1 && rangeAsked === 1, "bundled sysr range");
 r = await call("sysr/8/4/system/framework/framework.jar"); ok(r.s === 416, "bundled sysr past end");
 r = await call("sysr/0/1/system/framework/nothere.jar"); ok(r.s === 404, "bundled sysr missing");
+r = await call("sysr/2/4/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "CDEF" && rangeAsked === 1, "bundled sysr kept range (no download)");
+ok([...store.keys()].some(n => n.startsWith("dexvm-a17-")), "kept in cache storage");
 rangeOK = false;
 r = await call("sysr/1/3/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "BCD", "bundled sysr no-range server");
 r = await call("sysr/5/2/system/framework/framework.jar"); ok(txt({ b: r.b.slice(1) }) === "FG" && rangeAsked === 2, "bundled sysr reuses whole file");
+r = await call("sys/system/framework/framework.jar"); ok(txt(r) === "ABCDEFGHIJ", "bundled sys whole from kept");
 r = await call("file/core-oj.jar"); ok(txt(r) === "OJ", "core-oj from bundle");
 process.exit(process.exitCode || 0);

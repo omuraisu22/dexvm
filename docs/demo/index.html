@@ -28,6 +28,7 @@ progress { width: 100%; }
 <h2 data-t="s1">1. Android 17 のファイル（APK を動かすのに要ります）</h2>
 <p id="sysinfo" class="note"></p>
 <p class="note" data-t="s1note" data-html="1">このデモには、AOSP（Android のオープンソース）だけから作った Android 17 のファイルが付いています（約 150 MB。アプリが使う所だけ読みます）。作り方はリポジトリの <code>tools/android17-aosp</code>、ライセンスは <a href="https://github.com/omuraisu22/dexvm/tree/main/docs/demo/android17/NOTICES">NOTICES</a> にあります。</p>
+<div class="row"><span id="cacheinfo" class="note"></span> <button class="sub" id="clearcache" data-t="clearcache" hidden>端末に残した分を消す</button></div>
 <details><summary data-t="ownsum">自分で取り出した Android 17 のファイルを使う</summary>
 <p class="note" data-t="ownnote" data-html="1">Google の Android SDK のイメージから取り出した物（リポジトリの <code>tools/android17/fetch_android17.py</code> で作る。Google の著作物なので、このサイトには置いていません）を使うこともできます。<code>android17</code> フォルダを選ぶか、zip にまとめて選びます（スマホはフォルダを選べないので zip で）。</p>
 <div class="row">
@@ -56,7 +57,7 @@ progress { width: 100%; }
 
 <section>
 <h2 data-t="snet">4. インターネット（中継）</h2>
-<p class="note" data-t="netnote" data-html="1">ブラウザのページは TCP や TLS を自分で開けないので、デモのアプリをネットにつなぐには、手元で小さな「中継」を動かします。リポジトリの <code>tools/demo-relay/dexvm_relay.py</code>（Python 3.11 以上・外の物は要りません）を、このブラウザと同じ機械で <code>python3 dexvm_relay.py</code> と動かし、下に <code>ws://127.0.0.1:8099</code> を入れます。Android なら Termux で動かせます。https の暗号と証明書の確かめは中継がします（中継はアプリの通信の中身を見られるので、自分で動かした物だけを使ってください）。空のままならネットなしで動きます。</p>
+<p class="note" data-t="netnote" data-html="1">ブラウザのページは TCP や TLS を自分で開けないので、デモのアプリをネットにつなぐには、手元で小さな「中継」を動かします。リポジトリの <code>tools/demo-relay/dexvm_relay.py</code>（Python 3.11 以上・外の物は要りません）を、このブラウザと同じ機械で <code>python3 dexvm_relay.py</code> と動かし、下に <code>ws://127.0.0.1:8099</code> を入れます。Android なら Termux で動かせます。https の暗号と証明書の確かめは中継がします（中継はアプリの通信の中身を見られるので、自分で動かした物だけを使ってください）。空のままなら、アプリの HTTP・HTTPS をブラウザ自身の通信（fetch）で取りに行きます。中継は要らず iPhone でも使えますが、ブラウザの決まり（CORS）で、よそのページから読むのを許しているサイト（CORS に対応した API など）しか読めません。読めない時は、アプリにその訳を書いた返事（502）を返します。</p>
 <div class="row"><label for="relay" data-t="relaylabel">中継の場所:</label> <input id="relay" type="text" placeholder="ws://127.0.0.1:8099" size="28" autocomplete="off" spellcheck="false"> <span id="relaybad" class="warn"></span></div>
 </section>
 
@@ -69,7 +70,7 @@ progress { width: 100%; }
 <section>
 <h2 data-t="s5">ブラウザ版でできないこと</h2>
 <ul class="note">
-<li data-t="no1">中継なしのインターネット（iPad アプリは端末の通信を使いますが、ブラウザからは生の TCP・TLS が使えません。上の中継を使うとつながります）</li>
+<li data-t="no1">中継なしでは、CORS を許していないサイトと、HTTP 以外の通信（ブラウザからは生の TCP・TLS が使えません。上の中継を使うとつながります）</li>
 <li data-t="no4">画面の大きさは起動した時に決まります。あとでログを隠したり最大化したりした時は、同じ形のまま拡大して見せます</li>
 <li data-t="no2">アプリの中の WebView（iPad アプリは iPad の WKWebView を使っています）</li>
 <li data-t="no3">DexVM のログは日本語だけです</li>
@@ -91,12 +92,15 @@ const EN = {
   s3: "3. How to run", real: "Real mode (runs on the real Android 17 framework.jar; use this for normal apps)", mt: "With threads (dexvm-mt.wasm, real mode only)",
   jit: "Run with JIT", go: "Present as an Android Go (low-RAM) device",
   snet: "4. Internet (relay)", relaylabel: "Relay address:",
-  netnote: 'A browser page cannot open TCP or TLS by itself, so to put the demo\'s apps online you run a small "relay" on your side. Run <code>tools/demo-relay/dexvm_relay.py</code> from the repository (Python 3.11 or later, no other packages) on the same machine as this browser with <code>python3 dexvm_relay.py</code>, then enter <code>ws://127.0.0.1:8099</code> below. On Android it runs in Termux. The relay does the https encryption and certificate checks (it can see the apps\' traffic, so only use one you run yourself). Leave it empty to run without the Internet.',
+  netnote: 'A browser page cannot open TCP or TLS by itself, so to put the demo\'s apps online you run a small "relay" on your side. Run <code>tools/demo-relay/dexvm_relay.py</code> from the repository (Python 3.11 or later, no other packages) on the same machine as this browser with <code>python3 dexvm_relay.py</code>, then enter <code>ws://127.0.0.1:8099</code> below. On Android it runs in Termux. The relay does the https encryption and certificate checks (it can see the apps\' traffic, so only use one you run yourself). Leave it empty and apps\' HTTP/HTTPS goes through the browser\'s own fetch: no relay needed and it works on iPhone, but browsers only allow sites that permit cross-origin reads (CORS), such as CORS-enabled APIs. When a site is not allowed, the app gets a 502 reply that explains why.',
+  cacheNone: "Nothing kept on this device yet (starting an app keeps the parts it read here, so later starts don't download them again).",
+  cacheSome: mb => "Kept on this device: " + mb + " MB (only the parts apps read; later starts don't download them again).",
+  clearcache: "Delete the kept files",
   notApk: "Not an APK or dex, so it was not added:",
   relayBad: "Use an address that starts with ws:// or wss://",
   no4: "The screen size is fixed when the app starts. If you later hide the log or maximize, the same shape is scaled up",
   s4: "5. Files saved by apps", clear: "Delete picked files and app data", s5: "Not available in the browser version",
-  no1: "Internet without the relay (the iPad app uses the device's network; browsers cannot open raw TCP/TLS; the relay above makes it work)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
+  no1: "Without the relay: sites that don't allow CORS, and anything other than HTTP (browsers cannot open raw TCP/TLS; the relay above makes it work)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
   no3: "DexVM's own log is Japanese only",
   none: "None yet",
   sysBad: " (bootclasspath.txt or core-oj.jar is missing)", ready: coi => "Ready. Threads (shared memory): " + (coi ? "available" : "not available (runs without threads)"),
@@ -122,7 +126,8 @@ function applyLang() {
 }
 let envFn = null;
 Object.assign(JA, {
-  none: "まだありません", notApk: "APK・dex ではないので入れませんでした:", relayBad: "ws:// か wss:// で始まる場所にしてください", sysBundled: "付いている Android 17 のファイル（AOSP から作った物）を使います。", sysOwn: n => "自分で用意した Android 17 のファイルを使います（" + n + " 個）。",
+  none: "まだありません", cacheNone: "この端末にはまだ残していません（アプリを起動すると、読んだ所をこの端末に残し、次からはネットから落としません）。",
+  cacheSome: mb => "この端末に残した分: " + mb + " MB（読んだ所だけ。次からはネットから落としません）。", notApk: "APK・dex ではないので入れませんでした:", relayBad: "ws:// か wss:// で始まる場所にしてください", sysBundled: "付いている Android 17 のファイル（AOSP から作った物）を使います。", sysOwn: n => "自分で用意した Android 17 のファイルを使います（" + n + " 個）。",
   sysBad: "（bootclasspath.txt か core-oj.jar が見当たりません）", ready: coi => "準備できました。スレッド（共有メモリ）: " + (coi ? "使えます" : "使えません（スレッドなしで動きます）"),
   noSW: "このブラウザは Service Worker が使えないので、デモを動かせません。", failed: "準備できませんでした: ", mine: "選んだアプリ:",
   loading: (a, b) => "読み込み中 " + a + " / " + b + "…", confirm: "選んだファイルと、アプリが保存したデータを、このブラウザから消しますか？", noDir: "zip かフォルダの中に android17 のファイルが見つかりません。",
@@ -249,7 +254,7 @@ function runLink(name) {
   const isApk = /\.apk$/i.test(name);
   const real = $("real").checked && isApk;
   if (real) q.set("real", "1");
-  if (real && $("mt").checked && self.crossOriginIsolated) q.set("mt", "1");
+  if (real && $("mt").checked) q.set("mt", "1");   // 使えない時は run.html がスレッドなしにする
   if ($("jit").checked) q.set("jit", "1");
   if ($("go").checked) q.set("go", "1");
   const relay = relayValue();
@@ -274,7 +279,23 @@ function button(name, sub) {
   return b;
 }
 
+async function cacheInfo() {
+  if (!self.caches) return;
+  let bytes = 0, n = 0;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith("dexvm-a17-")) continue;
+    const c = await caches.open(name);
+    for (const req of await c.keys()) {
+      if (req.url.endsWith("/android17/index.txt")) continue;
+      const r = await c.match(req); n++;
+      bytes += Number(r.headers.get("Content-Length")) || 0;
+    }
+  }
+  $("cacheinfo").textContent = n ? T("cacheSome", Math.round(bytes / 1048576)) : T("cacheNone");
+  $("clearcache").hidden = !n;
+}
 async function refresh() {
+  cacheInfo().catch(() => {});
   const sys = await allKeys("sys");
   const own = sys.includes("bootclasspath.txt");
   const ok = !own || sys.includes("apex/com.android.art/javalib/core-oj.jar");
@@ -322,6 +343,7 @@ async function refresh() {
     await putSys(list);
   };
   $("apk").onchange = e => addApks(e.target.files);
+  $("clearcache").onclick = async () => { for (const n of await caches.keys()) if (n.startsWith("dexvm-a17-")) await caches.delete(n); await cacheInfo(); };
   $("usebundle").onclick = async () => { await tx("sys", "readwrite", s => s.clear()); await refresh(); };
   $("clear").onclick = async () => {
     if (!confirm(T("confirm"))) return;

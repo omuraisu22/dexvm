@@ -7,7 +7,8 @@
 //   net/fs               … アプリのデータの読み書き（ブラウザの IndexedDB に置く）
 //   net/export           … アプリが共有ストレージに保存したファイル（デモの画面から取り出せる）
 //   net/<ほか>           … インターネット。ブラウザからは生の TCP・TLS が使えないので、DexVM のページ（run.html）に回し、
-//                          ページが「中継」（tools/demo-relay の dexvm_relay.py。WebSocket）に頼む。中継が無ければ失敗を返す
+//                          ページが「中継」（tools/demo-relay の dexvm_relay.py。WebSocket）に頼む。
+//                          中継が無ければ、ページが HTTP・HTTPS をブラウザの fetch で取りに行く（netfetch.js。CORS を許すサイトだけ）
 // どの返事にも COOP・COEP を付けて、共有メモリ（スレッドありの dexvm-mt.wasm）を使えるようにする。
 "use strict";
 
@@ -52,7 +53,8 @@ const CSP = "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' '
 async function passthrough(req, page) {
   const r = await fetch(req);
   const h = new Headers(r.headers); for (const [k, v] of Object.entries(ISO)) h.set(k, v);
-  if (page) { const ro = relayOrigin(new URL(req.url)); h.set("Content-Security-Policy", ro ? CSP.replace("connect-src 'self'", "connect-src 'self' " + ro) : CSP); }
+  // 中継があればそこにだけ、無ければ https のサイト（アプリの HTTP をブラウザの fetch で取りに行く。netfetch.js）につなげるようにする
+  if (page) { const ro = relayOrigin(new URL(req.url)); h.set("Content-Security-Policy", CSP.replace("connect-src 'self'", "connect-src 'self' " + (ro || "https:"))); }
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
 
@@ -65,30 +67,85 @@ function devPath(rest) {
 // 自分で選んだ android17 があるか（無ければ付いている物を使う）
 const useOwn = async () => !!(await get("sys", "bootclasspath.txt"));
 let bundleIndex = null;   // 付いている android17 の「場所 → 大きさ」
+let cacheName = "";       // 端末に残す所（Cache Storage）。名前は index.txt の中身の SHA-256 で、版が変わると別の所になる
+const CACHE_PRE = "dexvm-a17-";
 async function bundleList(base) {
-  if (!bundleIndex) {
-    const r = await fetch(new URL("android17/index.txt", base));
-    if (!r.ok) throw new Error("android17/index.txt " + r.status);
-    const m = new Map();
-    for (const line of (await r.text()).split("\n")) { const t = line.split("\t"); if (t.length === 2) m.set(t[0], +t[1]); }
-    bundleIndex = m;
+  if (bundleIndex) return bundleIndex;
+  const iu = new URL("android17/index.txt", base);
+  let text = null;
+  try {
+    const r = await fetch(iu, { cache: "no-cache" });   // 新しい版が出ていないか、毎回確かめる（同じなら 304 で小さい）
+    if (r.ok) text = await r.text();
+  } catch (_) {}
+  if (text === null) {   // ネットが無い: 前に残した一覧を使う
+    for (const n of await caches.keys()) {
+      if (!n.startsWith(CACHE_PRE)) continue;
+      const r = await (await caches.open(n)).match(iu);
+      if (r) { text = await r.text(); cacheName = n; break; }
+    }
+    if (text === null) throw new Error("android17/index.txt が読めません");
+  } else {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+    cacheName = CACHE_PRE + Array.from(h.slice(0, 8), x => x.toString(16).padStart(2, "0")).join("");
+    const c = await caches.open(cacheName);
+    await c.put(iu, new Response(text, { headers: { "Content-Type": "text/plain" } }));
+    // 前の版の残りは消す
+    for (const n of await caches.keys()) if (n.startsWith(CACHE_PRE) && n !== cacheName) await caches.delete(n);
   }
-  return bundleIndex;
+  const m = new Map();
+  for (const line of text.split("\n")) { const t = line.split("\t"); if (t.length === 2) m.set(t[0], +t[1]); }
+  bundleIndex = m;
+  return m;
 }
 const bundleURL = (base, p) => new URL("android17/" + p.split("/").map(encodeURIComponent).join("/"), base);
-const whole = new Map();   // Range が使えなかった時に丸ごと取った物（いくつかだけ持つ）
-async function bundleSlice(base, p, off, len) {
-  if (!whole.has(p)) {
-    const r = await fetch(bundleURL(base, p), { headers: { Range: "bytes=" + off + "-" + (off + len - 1) } });
-    if (r.status === 206) return await r.blob();
-    if (!r.ok) return null;
-    whole.set(p, await r.blob());
-    while (whole.size > 3) whole.delete(whole.keys().next().value);
+
+// 端末に残した物（Blob はディスクの上のまま。切り出しは安い）
+const kept = new Map();
+async function keptBlob(base, p) {
+  if (kept.has(p)) return kept.get(p);
+  if (!cacheName) return null;
+  const r = await (await caches.open(cacheName)).match(bundleURL(base, p));
+  if (!r) return null;
+  const b = await r.blob();
+  if (b.size !== bundleIndex.get(p)) return null;
+  kept.set(p, b);
+  return b;
+}
+// ファイル全体を残していない時は、読んだ所（Range）を、その場所と長さを鍵にして残す（同じアプリは毎回同じ所を読むので、次からはネットを使わない。
+// ファイル全体を落とすより、最初に落とす量が少ない）
+const rangeKey = (base, p, off, len) => new URL(bundleURL(base, p).href + "?dexvm-range=" + off + "-" + len);
+function keepPut(key, blob, waitUntil) {
+  if (!cacheName) return;
+  const put = caches.open(cacheName).then(c => c.put(key, new Response(blob, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(blob.size) } }))).catch(() => {});
+  if (waitUntil) waitUntil(put);
+}
+async function bundleWhole(base, p, waitUntil) {
+  const k = await keptBlob(base, p);
+  if (k) return k;
+  const r = await fetch(bundleURL(base, p));
+  if (!r.ok) return null;
+  const b = await r.blob();
+  if (cacheName && b.size === bundleIndex.get(p)) { kept.set(p, b); keepPut(bundleURL(base, p), b, waitUntil); }
+  return b;
+}
+async function bundleSlice(base, p, off, len, waitUntil) {
+  const k = await keptBlob(base, p);
+  if (k) return k.slice(off, off + len);
+  const key = rangeKey(base, p, off, len);
+  if (cacheName) {
+    const c = await (await caches.open(cacheName)).match(key);
+    if (c) { const b = await c.blob(); if (b.size === len) return b; }
   }
-  return whole.get(p).slice(off, off + len);
+  const r = await fetch(bundleURL(base, p), { headers: { Range: "bytes=" + off + "-" + (off + len - 1) } });
+  if (r.status === 206) { const b = await r.blob(); if (b.size === len) keepPut(key, b, waitUntil); return b; }
+  if (!r.ok) return null;
+  // Range が使えないサーバー: 丸ごと来たので、ファイル全体を残す
+  const b = await r.blob();
+  if (cacheName && b.size === bundleIndex.get(p)) { kept.set(p, b); keepPut(bundleURL(base, p), b, waitUntil); }
+  return b.slice(off, off + len);
 }
 
-async function serveSys(kind, rest, base) {
+async function serveSys(kind, rest, base, waitUntil) {
   const p = devPath(rest);
   if (p === null) return reply("", 404, "text/plain");
   const own = await useOwn();
@@ -114,13 +171,13 @@ async function serveSys(kind, rest, base) {
   }
   let f = null;
   if (own) f = await get("sys", p);
-  else if ((await bundleList(base)).has(p)) { const r = await fetch(bundleURL(base, p)); if (r.ok) f = await r.blob(); }
+  else if ((await bundleList(base)).has(p)) f = await bundleWhole(base, p, waitUntil);
   if (!f) return reply("", 404, "text/plain");
   if (kind === "sysx") return reply(await prefixed(f));
   return reply(f, 200, /\.(ttf|otf)$/i.test(p) ? "font/ttf" : "application/octet-stream");
 }
 
-async function serveRange(rest, base) {
+async function serveRange(rest, base, waitUntil) {
   const m = rest.match(/^(\d+)\/(\d+)\/(.*)$/);
   if (!m) return reply("", 400, "text/plain");
   const off = +m[1], len = +m[2];
@@ -137,12 +194,12 @@ async function serveRange(rest, base) {
   if (size === undefined) return reply("", 404, "text/plain");
   if (off + len > size) return reply("", 416, "text/plain");
   if (len === 0) return reply(new Uint8Array([1]));
-  const b = await bundleSlice(base, p, off, len);
+  const b = await bundleSlice(base, p, off, len, waitUntil);
   if (!b || b.size !== len) return reply("", 502, "text/plain");
   return reply(await prefixed(b));
 }
 
-async function serveFile(base, name, req) {
+async function serveFile(base, name, req, waitUntil) {
   name = decodeURIComponent(name);
   if (!name || name.includes("/") || name === "." || name === "..") return reply("", 404, "text/plain");
   const f = await get("files", name);
@@ -152,7 +209,7 @@ async function serveFile(base, name, req) {
   if (inArt[name]) {
     const k = "apex/com.android.art/javalib/" + name;
     if (await useOwn()) { const g = await get("sys", k); if (g) return reply(g); }
-    else if ((await bundleList(base)).has(k)) { const r = await fetch(bundleURL(base, k)); if (r.ok) return reply(await r.blob()); }
+    else if ((await bundleList(base)).has(k)) { const b = await bundleWhole(base, k, waitUntil); if (b) return reply(b); }
   }
   // 選んだフォルダに無ければ、デモに付いている物（dexvm-sys.jar・dexvm-framework.jar・試しのアプリ）
   const r = await fetch(new URL("files/" + encodeURIComponent(name), base));
@@ -313,9 +370,10 @@ self.addEventListener("fetch", e => {
     try {
       if (kind === "net") return e.request.method === "POST" ? await serveNet(tail, url, e.request) : reply("POST だけ受けます", 405, "text/plain; charset=utf-8");
       if (e.request.method !== "GET") return reply("", 405, "text/plain");
-      if (kind === "file") return await serveFile(scope, tail, e.request);
-      if (kind === "sysr") return await serveRange(tail, scope);
-      return await serveSys(kind, tail, scope);
+      const wu = p => e.waitUntil(p);
+      if (kind === "file") return await serveFile(scope, tail, e.request, wu);
+      if (kind === "sysr") return await serveRange(tail, scope, wu);
+      return await serveSys(kind, tail, scope, wu);
     } catch (err) {
       return reply(String(err), 500, "text/plain; charset=utf-8");
     }
