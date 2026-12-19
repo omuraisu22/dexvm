@@ -12,3 +12,4 @@ out/
 !docs/demo/files/*.dex
 .DS_Store
 !docs/demo/android17/**
+__pycache__/
