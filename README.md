@@ -95,8 +95,10 @@ swift build -c release --product dexrun
 GitHub Pages で `docs/` を出しています。iPad アプリがしていること（フォルダのファイルを出す・アプリのデータを置く）を、`docs/demo/sw.js`（Service Worker）がブラウザの中で代わりにします。Service Worker が COOP・COEP のヘッダーを付けるので、スレッドあり版も動かせます。
 
 - 付いている試しのアプリ（`docs/demo/files/` の calc・timer など。この作業で書いた小さなアプリ）か、ご自分の APK を選んで動かします。ファイルはブラウザの中（IndexedDB）だけで使われ、送られません。
-- 使えないもの: インターネット（ブラウザからは生の TCP・TLS が使えない）、アプリの中の WebView（iPad の WKWebView を使う機能）
-- 本物モードには、上の Android 17 の端末ファイルの入ったフォルダを選びます（パソコンの Chrome・Edge・Firefox。iPad の Safari はフォルダを選べません）
+- APK を動かすには Android 17 のファイルが要ります（`Hello.dex` だけは無しで動きます）。`tools/android17/` の道具で作った `android17` フォルダか、`--pack` で作った `android17.zip` を選びます（スマホのブラウザはフォルダを選べないので zip で）。
+- 使えないもの: インターネット（ブラウザからは生の TCP・TLS が使えない）、アプリの中の WebView（iPad の WKWebView を使う機能）。DexVM 自身のログは日本語だけです
+- 紹介ページとデモの最初の画面は、日本語と English を切り替えられます。デモの画面では、ログの表示を右下（スマホでは上）のボタンで切り替えられます
+- デモのページ `docs/demo/run.html` は `tools/mkdemo.py` が `app/DexVMPage.swift` から作り、`docs/demo/run-extra.html`（ブラウザ版だけの足し物）を足します
 - Service Worker の試験: `node tests/sw/sw-test.mjs docs/demo/sw.js`（`npm i fake-indexeddb` が要ります）
 
 ## ライセンス

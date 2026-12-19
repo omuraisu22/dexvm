@@ -2,63 +2,112 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DexVM ブラウザ版デモ</title>
 <style>
-body { font: 15px -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; line-height: 1.6; }
-h1 { font-size: 24px; margin-bottom: 4px; }
-section { border: 1px solid #ddd; border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+body { font: 15px -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; max-width: 760px; margin: 20px auto; padding: 0 14px; color: #222; line-height: 1.6; }
+h1 { font-size: 23px; margin: 0 0 4px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+section { border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
 h2 { font-size: 17px; margin: 4px 0 8px; }
 button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #3f51b5; background: #3f51b5; color: #fff; cursor: pointer; }
 button.sub { background: #fff; color: #3f51b5; }
-button:disabled { opacity: .45; cursor: default; }
+button:disabled { opacity: .4; cursor: default; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
 .note { color: #666; font-size: 13px; }
 .warn { color: #b00; }
+.ok { color: #080; }
 ul { margin: 4px 0; padding-left: 20px; }
 code { background: #f3f3f3; padding: 0 4px; border-radius: 4px; }
 label { cursor: pointer; }
+#lang { background: #fff; color: #3f51b5; padding: 3px 12px; border-radius: 14px; }
+progress { width: 100%; }
 </style></head><body>
-<h1>DexVM ブラウザ版デモ</h1>
-<p class="note"><a href="../">← DexVM の説明に戻る</a> ・ English: pick an APK (or the samples) and press Run. Everything runs locally in your browser; nothing is uploaded.</p>
-<p id="env" class="note">準備中…</p>
+<div class="top"><h1 data-t="title">DexVM ブラウザ版デモ</h1><button id="lang" type="button">English</button></div>
+<p class="note"><a href="../" data-t="back">← DexVM の説明に戻る</a> ・ <span data-t="local">選んだファイルはこのブラウザの中（IndexedDB）にだけ置かれ、どこにも送られません。</span></p>
+<p id="env" class="note">…</p>
 
 <section>
-<h2>1. 動かすアプリ</h2>
-<div class="row">付いている試しのアプリ: <span id="samples"></span></div>
-<div class="row"><label><button class="sub" onclick="document.getElementById('apk').click()">APK を選ぶ…</button></label>
-  <input id="apk" type="file" accept=".apk,.dex,.jar" multiple hidden>
-  <label><button class="sub" onclick="document.getElementById('dir').click()">DexVM のフォルダを選ぶ…</button></label>
-  <input id="dir" type="file" webkitdirectory multiple hidden></div>
-<p class="note">「DexVM のフォルダ」は iPad アプリで使うフォルダと同じ形です（APK と、本物モード用の <code>android17/</code> フォルダ）。選んだファイルはこのブラウザの中（IndexedDB）にだけ置かれ、どこにも送られません。</p>
-<div id="mine"></div>
-</section>
-
-<section>
-<h2>2. 動かし方</h2>
-<div class="row"><label><input type="checkbox" id="real"> 本物モード（Android 17 の framework.jar を使う。<code>android17/</code> が要ります）</label></div>
-<div class="row"><label><input type="checkbox" id="mt"> スレッドあり（dexvm-mt.wasm。本物モードの時だけ）</label></div>
-<div class="row"><label><input type="checkbox" id="jit"> JIT で実行</label> <label><input type="checkbox" id="go"> Go 版（メモリ少なめ）としてアプリに見せる</label></div>
+<h2 data-t="s1">1. Android 17 のファイル（APK を動かすのに要ります）</h2>
 <p id="sysinfo" class="note"></p>
+<div class="row">
+  <button class="sub" id="pickzip" data-t="pickzip">android17 の zip を選ぶ…</button><input id="zip" type="file" accept=".zip,application/zip" hidden>
+  <button class="sub" id="pickdir" data-t="pickdir">フォルダを選ぶ…</button><input id="dir" type="file" webkitdirectory multiple hidden>
+</div>
+<progress id="prog" value="0" max="1" hidden></progress>
+<p class="note" data-t="s1note" data-html="1">Google の著作物なので、このサイトには置いていません。リポジトリの <code>tools/android17/fetch_android17.py</code> で、Google の Android SDK のイメージから作ってください（パソコンで約 30 秒・落とすのは約 2.1 GB）。できた <code>android17</code> フォルダを選ぶか、zip にまとめて選びます（スマホはフォルダを選べないので zip で）。</p>
 </section>
 
 <section>
-<h2>3. アプリが保存したファイル</h2>
-<div id="exports" class="note">まだありません</div>
-<div class="row"><button class="sub" id="clear">選んだファイルとアプリのデータを消す</button></div>
+<h2 data-t="s2">2. 動かすアプリ</h2>
+<div class="row"><span data-t="samples">付いている試しのアプリ:</span> <span id="samples"></span></div>
+<div class="row"><button class="sub" id="pickapk" data-t="pickapk">APK を選ぶ…</button><input id="apk" type="file" accept=".apk,.dex,.jar,application/vnd.android.package-archive" multiple hidden></div>
+<div id="mine"></div>
+<p class="note" data-t="s2note">Hello.dex は Android 17 のファイルが無くても動きます（文字を出すだけのプログラム）。</p>
 </section>
 
 <section>
-<h2>ブラウザ版でできないこと</h2>
+<h2 data-t="s3">3. 動かし方</h2>
+<div class="row"><label><input type="checkbox" id="real"> <span data-t="real">本物モード（Android 17 の framework.jar で動かす。普通のアプリはこちら）</span></label></div>
+<div class="row"><label><input type="checkbox" id="mt" checked> <span data-t="mt">スレッドあり（dexvm-mt.wasm。本物モードの時だけ）</span></label></div>
+<div class="row"><label><input type="checkbox" id="jit"> <span data-t="jit">JIT で実行</span></label> <label><input type="checkbox" id="go"> <span data-t="go">Go 版（メモリ少なめ）としてアプリに見せる</span></label></div>
+</section>
+
+<section>
+<h2 data-t="s4">4. アプリが保存したファイル</h2>
+<div id="exports" class="note"></div>
+<div class="row"><button class="sub" id="clear" data-t="clear">選んだファイルとアプリのデータを消す</button></div>
+</section>
+
+<section>
+<h2 data-t="s5">ブラウザ版でできないこと</h2>
 <ul class="note">
-<li>インターネット（iPad アプリは端末の通信を使いますが、ブラウザからは生の TCP・TLS が使えません）</li>
-<li>アプリの中の WebView（iPad アプリは iPad の WKWebView を使っています）</li>
-<li>iPad・iPhone の Safari ではフォルダを選べません（iPad では Swift Playgrounds のアプリ版を使ってください）</li>
-<li>本物モードの Android 17 のファイルは同梱していません。ご自分の端末から取り出してください（README を参照）</li>
+<li data-t="no1">インターネット（iPad アプリは端末の通信を使いますが、ブラウザからは生の TCP・TLS が使えません）</li>
+<li data-t="no2">アプリの中の WebView（iPad アプリは iPad の WKWebView を使っています）</li>
+<li data-t="no3">DexVM のログは日本語だけです</li>
 </ul>
 </section>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const SAMPLES = ["calc.apk", "timer.apk", "memo.apk", "paint.apk", "lay.apk", "Hello.dex"];
+const SAMPLES = ["Hello.dex", "calc.apk", "timer.apk", "memo.apk", "paint.apk", "lay.apk"];
+const EN = {
+  title: "DexVM browser demo", back: "← Back to DexVM", local: "Files you pick stay inside this browser (IndexedDB) and are never uploaded.",
+  s1: "1. Android 17 files (needed to run APKs)", pickzip: "Choose android17 zip…", pickdir: "Choose folder…",
+  s1note: 'They are Google\'s copyrighted files, so this site does not host them. Make them with <code>tools/android17/fetch_android17.py</code> in the repository, which extracts them from Google\'s Android SDK system image (about 30 s on a PC, 2.1 GB download). Then choose the <code>android17</code> folder, or a zip of it (phones cannot pick folders, so use a zip).',
+  s2: "2. App to run", samples: "Bundled sample apps:", pickapk: "Choose APK…", s2note: "Hello.dex runs without the Android 17 files (it only prints text).",
+  s3: "3. How to run", real: "Real mode (runs on the real Android 17 framework.jar; use this for normal apps)", mt: "With threads (dexvm-mt.wasm, real mode only)",
+  jit: "Run with JIT", go: "Present as an Android Go (low-RAM) device",
+  s4: "4. Files saved by apps", clear: "Delete picked files and app data", s5: "Not available in the browser version",
+  no1: "Internet (the iPad app uses the device's network; browsers cannot open raw TCP/TLS)", no2: "WebView inside apps (the iPad app uses iPad's WKWebView)",
+  no3: "DexVM's own log is Japanese only",
+  none: "None yet", needSys: "needs the Android 17 files", sysNone: "Android 17 files: not loaded yet.", sysSome: n => "Android 17 files: " + n + " loaded.",
+  sysBad: " (bootclasspath.txt or core-oj.jar is missing)", ready: coi => "Ready. Threads (shared memory): " + (coi ? "available" : "not available (runs without threads)"),
+  noSW: "This browser cannot use Service Workers, so the demo cannot run.", failed: "Could not start: ", mine: "Your apps:",
+  loading: (a, b) => "Reading " + a + " / " + b + "…", confirm: "Delete the picked files and app data from this browser?", noDir: "No android17 files were found in that zip/folder.",
+};
+const JA = {};
+let lang = "ja";
+const T = (k, ...a) => { const v = lang === "en" ? EN[k] : JA[k]; return typeof v === "function" ? v(...a) : v; };
+function applyLang() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const k = el.dataset.t;
+    if (!(k in JA)) JA[k] = el.dataset.html ? el.innerHTML : el.textContent;
+    const v = lang === "en" ? EN[k] : JA[k];
+    if (el.dataset.html) el.innerHTML = v; else el.textContent = v;
+  }
+  $("lang").textContent = lang === "en" ? "日本語" : "English";
+  document.title = T("title");
+  try { localStorage.setItem("dexvm:lang", lang); } catch (_) {}
+  if (envFn) $("env").textContent = envFn();
+  refresh().catch(() => {});
+}
+let envFn = null;
+Object.assign(JA, {
+  none: "まだありません", needSys: "Android 17 のファイルが要ります", sysNone: "Android 17 のファイル: まだありません。", sysSome: n => "Android 17 のファイル: " + n + " 個あります。",
+  sysBad: "（bootclasspath.txt か core-oj.jar が見当たりません）", ready: coi => "準備できました。スレッド（共有メモリ）: " + (coi ? "使えます" : "使えません（スレッドなしで動きます）"),
+  noSW: "このブラウザは Service Worker が使えないので、デモを動かせません。", failed: "準備できませんでした: ", mine: "選んだアプリ:",
+  loading: (a, b) => "読み込み中 " + a + " / " + b + "…", confirm: "選んだファイルと、アプリが保存したデータを、このブラウザから消しますか？", noDir: "zip かフォルダの中に android17 のファイルが見つかりません。",
+});
 
 function openDB() {
   return new Promise((ok, ng) => {
@@ -78,72 +127,135 @@ async function tx(stores, mode, fn) {
 }
 const allKeys = s => tx(s, "readonly", st => st.getAllKeys());
 
-// フォルダの中の場所: 一番上のフォルダ名を落とす。android17 で始まるフォルダの中は本物モードの端末ファイル
-function place(rel) {
-  const parts = rel.split("/"); parts.shift();
-  if (parts.length === 1) return { store: "files", key: parts[0] };
-  if (/^android17/i.test(parts[0])) {
-    parts.shift();
-    if (parts[0] && /^android17$/i.test(parts[0])) parts.shift();   // 「android17 2/android17/…」
-    if (parts.length) return { store: "sys", key: parts.join("/") };
-  }
-  return null;
+// 場所の中の「android17…/」より後を、端末の場所にする（「android17 2/android17/…」も）。無ければ null
+function sysPath(rel) {
+  const parts = rel.split("/").filter(Boolean);
+  const i = parts.findIndex(p => /^android17/i.test(p));
+  if (i < 0) return null;
+  let rest = parts.slice(i + 1);
+  if (rest[0] && /^android17$/i.test(rest[0])) rest = rest.slice(1);
+  return rest.length ? rest.join("/") : null;
 }
 
-async function addFiles(list, fromDir) {
-  const items = [];
-  for (const f of list) {
-    if (f.name.startsWith(".")) continue;
-    const p = fromDir ? place(f.webkitRelativePath || f.name) : { store: "files", key: f.name };
-    if (p) items.push([p, f]);
+async function putSys(entries) {   // [[場所, Blob]]
+  if (!entries.length) { alert(T("noDir")); return; }
+  const prog = $("prog"); prog.hidden = false; prog.max = entries.length;
+  await tx("sys", "readwrite", s => s.clear());
+  for (let i = 0; i < entries.length; i += 50) {
+    const part = entries.slice(i, i + 50);
+    await tx("sys", "readwrite", s => { for (const [k, b] of part) s.put(b, k); });
+    prog.value = i + part.length;
+    $("sysinfo").textContent = T("loading", i + part.length, entries.length);
   }
-  await tx(["files", "sys"], "readwrite", (files, sys) => {
-    if (fromDir) sys.clear();
-    for (const [p, f] of items) (p.store === "files" ? files : sys).put(f, p.key);
-  });
+  prog.hidden = true;
+  $("real").checked = true;
   await refresh();
 }
 
+// zip の中身（中央の一覧から。圧縮は deflate だけ。DecompressionStream を使う）
+async function readZip(file) {
+  const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer());
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 5 && tail[i + 3] === 6) { e = i; break; }
+  if (e < 0) throw new Error("zip");
+  const dv = new DataView(tail.buffer, e);
+  let n = dv.getUint16(10, true), cdSize = dv.getUint32(12, true), cdOff = dv.getUint32(16, true);
+  if (cdOff === 0xffffffff || n === 0xffff) {   // ZIP64
+    const loc = new DataView(tail.buffer, e - 20, 20);
+    const z64 = Number(loc.getBigUint64(8, true));
+    const r = new DataView(await file.slice(z64, z64 + 56).arrayBuffer());
+    n = Number(r.getBigUint64(32, true)); cdSize = Number(r.getBigUint64(40, true)); cdOff = Number(r.getBigUint64(48, true));
+  }
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder(), out = [];
+  let p = 0;
+  for (let i = 0; i < n; i++) {
+    const method = cd.getUint16(p + 10, true);
+    let csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true);
+    const nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    let lho = cd.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, p + 46, nl));
+    let x = p + 46 + nl; const xe = x + xl;
+    while (x + 4 <= xe) {   // ZIP64 の大きさ
+      const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true); let q = x + 4;
+      if (id === 1) {
+        if (usize === 0xffffffff) { usize = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (csize === 0xffffffff) { csize = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (lho === 0xffffffff) { lho = Number(cd.getBigUint64(q, true)); }
+      }
+      x += 4 + sz;
+    }
+    p = xe + cl;
+    if (name.endsWith("/")) continue;
+    const k = sysPath(name);
+    if (k) out.push({ k, method, csize, lho });
+  }
+  const entries = [];
+  const prog = $("prog"); prog.hidden = false; prog.max = out.length;
+  for (let i = 0; i < out.length; i++) {
+    const it = out[i];
+    const h = new DataView(await file.slice(it.lho, it.lho + 30).arrayBuffer());
+    const start = it.lho + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const raw = file.slice(start, start + it.csize);
+    let blob;
+    if (it.method === 0) blob = raw;
+    else if (it.method === 8) blob = await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+    else continue;
+    entries.push([it.k, blob]);
+    if (i % 20 === 0) { prog.value = i; $("sysinfo").textContent = T("loading", i, out.length); }
+  }
+  return entries;
+}
+
+async function addApks(list) {
+  await tx("files", "readwrite", s => { for (const f of list) s.put(f, f.name); });
+  await refresh();
+}
+
+let hasSys = false;
 function runLink(name) {
   const q = new URLSearchParams({ file: name, cls: "" });
-  const real = $("real").checked && /\.apk$/i.test(name);
+  const isApk = /\.apk$/i.test(name);
+  const real = $("real").checked && isApk && hasSys;
   if (real) q.set("real", "1");
   if (real && $("mt").checked && self.crossOriginIsolated) q.set("mt", "1");
   if ($("jit").checked) q.set("jit", "1");
   if ($("go").checked) q.set("go", "1");
   location.href = "run.html?" + q.toString();
 }
-
 function button(name, sub) {
   const b = document.createElement("button");
   b.textContent = name; if (sub) b.className = "sub";
+  if (/\.apk$/i.test(name) && !hasSys) { b.disabled = true; b.title = T("needSys"); }
   b.onclick = () => runLink(name);
   return b;
 }
 
 async function refresh() {
-  const files = (await allKeys("files")).filter(n => /\.(apk|dex|jar)$/i.test(n));
-  const runnable = files.filter(n => !/\.jar$/i.test(n));
+  const sys = await allKeys("sys");
+  const ok = sys.includes("bootclasspath.txt") && sys.includes("apex/com.android.art/javalib/core-oj.jar");
+  hasSys = ok;
+  const si = $("sysinfo");
+  si.className = "note " + (ok ? "ok" : "warn");
+  si.textContent = sys.length ? T("sysSome", sys.length) + (ok ? "" : T("sysBad")) : T("sysNone");
+  $("real").disabled = !ok; if (!ok) $("real").checked = false;
+  $("mt").disabled = !self.crossOriginIsolated;
+  const s = $("samples"); s.textContent = "";
+  for (const n of SAMPLES) s.append(button(n, true), " ");
+  const files = (await allKeys("files")).filter(n => /\.(apk|dex)$/i.test(n));
   const mine = $("mine"); mine.textContent = "";
-  if (runnable.length) {
-    const d = document.createElement("div"); d.className = "row"; d.append("選んだアプリ: ");
-    for (const n of runnable) d.append(button(n));
+  if (files.length) {
+    const d = document.createElement("div"); d.className = "row"; d.append(T("mine") + " ");
+    for (const n of files) d.append(button(n));
     mine.append(d);
   }
-  const sys = await allKeys("sys");
-  const hasFw = sys.includes("bootclasspath.txt") || sys.includes("system/framework/framework.jar");
-  $("sysinfo").textContent = sys.length
-    ? "本物モードの端末ファイル: " + sys.length + " 個" + (hasFw ? "" : "（bootclasspath.txt・framework.jar が見当たりません）")
-    : "本物モードの端末ファイルはまだありません（無い時は「本物モード」を切って、自前の部品で動かします）";
-  $("real").disabled = !sys.length; if (!sys.length) $("real").checked = false;
-  $("mt").disabled = !self.crossOriginIsolated;
   const ex = await allKeys("exports"), box = $("exports");
-  box.textContent = ex.length ? "" : "まだありません";
+  box.textContent = ex.length ? "" : T("none");
   for (const n of ex) {
     const a = document.createElement("a"); a.textContent = n; a.href = "#";
     a.onclick = async e => {
       e.preventDefault();
-      const blob = await tx("exports", "readonly", s => s.get(n));
+      const blob = await tx("exports", "readonly", st => st.get(n));
       const u = URL.createObjectURL(blob), t = document.createElement("a");
       t.href = u; t.download = n.split("/").pop(); t.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
     };
@@ -152,22 +264,33 @@ async function refresh() {
 }
 
 (async () => {
-  const s = $("samples");
-  for (const n of SAMPLES) s.append(button(n, true), " ");
-  $("apk").onchange = e => addFiles(e.target.files, false);
-  $("dir").onchange = e => addFiles(e.target.files, true);
+  try { lang = localStorage.getItem("dexvm:lang") || (/^ja/i.test(navigator.language) ? "ja" : "en"); } catch (_) {}
+  $("lang").onclick = () => { lang = lang === "en" ? "ja" : "en"; applyLang(); };
+  $("pickzip").onclick = () => $("zip").click();
+  $("pickdir").onclick = () => $("dir").click();
+  $("pickapk").onclick = () => $("apk").click();
+  $("zip").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await putSys(await readZip(f)); } catch (err) { alert(T("noDir") + " (" + err + ")"); $("prog").hidden = true; } };
+  $("dir").onchange = async e => {
+    const list = [];
+    for (const f of e.target.files) { if (f.name.startsWith(".")) continue; const k = sysPath(f.webkitRelativePath || ""); if (k) list.push([k, f]); }
+    // android17 フォルダそのものを選んだ時（場所が android17/… で始まる）
+    await putSys(list);
+  };
+  $("apk").onchange = e => addApks(e.target.files);
   $("clear").onclick = async () => {
-    if (!confirm("選んだファイルと、アプリが保存したデータを、このブラウザから消しますか？")) return;
+    if (!confirm(T("confirm"))) return;
     await tx(["files", "sys", "appfs", "exports"], "readwrite", (...st) => st.forEach(x => x.clear()));
     await refresh();
   };
-  if (!("serviceWorker" in navigator)) { $("env").innerHTML = '<span class="warn">このブラウザは Service Worker が使えないので、デモを動かせません。</span>'; return; }
+  applyLang();
+  if (!("serviceWorker" in navigator)) { $("env").innerHTML = '<span class="warn">' + T("noSW") + "</span>"; return; }
   await navigator.serviceWorker.register("sw.js");
   await navigator.serviceWorker.ready;
   // このページ自体が Service Worker の下になっていなければ（初めて開いた時）、1 回だけ読み直す（共有メモリを使えるようにするため）
   if (!navigator.serviceWorker.controller && !sessionStorage.getItem("dexvm:reloaded")) { sessionStorage.setItem("dexvm:reloaded", "1"); location.reload(); return; }
-  $("env").textContent = "準備できました。共有メモリ（スレッドあり）: " + (self.crossOriginIsolated ? "使えます" : "使えません（スレッドなしで動きます）");
+  envFn = () => T("ready", self.crossOriginIsolated);
+  $("env").textContent = envFn();
   await refresh();
-})().catch(e => { $("env").textContent = "準備できませんでした: " + e; });
+})().catch(e => { $("env").textContent = T("failed") + e; });
 </script>
 </body></html>

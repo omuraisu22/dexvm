@@ -20,7 +20,8 @@ brew install e2fsprogs erofs-utils   # debugfs は $(brew --prefix e2fsprogs)/sb
 
 python3 tools/android17/fetch_android17.py            # 落とすところから（約 2.1 GB）
 python3 tools/android17/fetch_android17.py --zip x86_64-37.0_r08.zip   # 落としてある zip を使う
+python3 tools/android17/fetch_android17.py --pack     # android17.zip にもまとめる（ブラウザ版デモにスマホから渡す時）
 ```
 
-できた `android17/` フォルダを、iPad の DexVM のフォルダ（`dexvm.wasm` と同じ所）に置きます。ブラウザ版デモでは、そのフォルダを「DexVM のフォルダを選ぶ」で選びます。
+できた `android17/` フォルダを、iPad の DexVM のフォルダ（`dexvm.wasm` と同じ所）に置きます。ブラウザ版デモでは、そのフォルダか android17.zip を「Android 17 のファイル」の所で選びます。
 作業には空きが 15 GB ほど要ります（作業フォルダ `android17-work/` は終わったら消してかまいません）。root もループマウントも要りません。Windows は WSL の中で動かしてください。

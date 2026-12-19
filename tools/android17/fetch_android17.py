@@ -4,6 +4,7 @@ Google の Android SDK のエミュレータ用システムイメージから取
 
   python3 fetch_android17.py [--zip 落としたzip] [--work 作業フォルダ] [--out 出力先]
 
+  ・--pack を付けると、できた物を android17.zip にもまとめます（ブラウザ版デモで、スマホから選ぶ時に）。
   ・--zip を付けないと、dl.google.com の SDK の一覧（sys-img2-*.xml）から場所を調べて落とします（約 2.1 GB）。
   ・取り出した物は files.txt（1418 個・それぞれの sha256）と比べて、同じ中身かを確かめます。
   ・要るもの: Python 3.8 以上、e2fsprogs の debugfs と erofs-utils の fsck.erofs
@@ -229,6 +230,7 @@ def main():
     ap.add_argument("--zip", help="落としてある x86_64-37.0_r08.zip（無ければ dl.google.com から落とす）")
     ap.add_argument("--work", default="android17-work", help="作業フォルダ（終わったら消してよい。既定 android17-work）")
     ap.add_argument("--out", default="android17", help="出力先（既定 android17）")
+    ap.add_argument("--pack", action="store_true", help="できた物を android17.zip にもまとめる（ブラウザ版デモでスマホから選ぶ時など）")
     a = ap.parse_args()
     if not shutil.which("debugfs"):
         sys.exit("debugfs が見つかりません（e2fsprogs を入れてください。macOS: brew install e2fsprogs のあと PATH に sbin を足す）")
@@ -324,6 +326,14 @@ def main():
         log("  中身が違う:", p)
     if missing or bad:
         sys.exit(1)
+    if a.pack:
+        zp = os.path.abspath(a.out).rstrip("/") + ".zip"
+        with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+            for d, _, fs in os.walk(a.out):
+                for f in sorted(fs):
+                    full = os.path.join(d, f)
+                    z.write(full, "android17/" + os.path.relpath(full, a.out).replace(os.sep, "/"))
+        log("zip にもまとめました: " + zp)
     log("できました: " + os.path.abspath(a.out) + "（iPad では DexVM のフォルダに android17 として置く。作業フォルダ " + a.work + " は消してかまいません）")
 
 

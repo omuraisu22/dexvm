@@ -97,6 +97,12 @@ async function serveFile(base, name, req) {
   if (!name || name.includes("/") || name === "." || name === "..") return reply("", 404, "text/plain");
   const f = await get("files", name);
   if (f) return reply(f);
+  // 自前部品モードの core-oj.jar・core-libart.jar は、選んだ android17/ の中の物を使う（tools/android17 で作ったフォルダ）
+  const inArt = { "core-oj.jar": 1, "core-libart.jar": 1, "okhttp.jar": 1, "bouncycastle.jar": 1, "apache-xml.jar": 1 };
+  if (inArt[name]) {
+    const g = await get("sys", "apex/com.android.art/javalib/" + name);
+    if (g) return reply(g);
+  }
   // 選んだフォルダに無ければ、デモに付いている物（dexvm-sys.jar・dexvm-framework.jar・試しのアプリ）
   const r = await fetch(new URL("files/" + encodeURIComponent(name), base));
   if (r.ok) return reply(await r.blob());

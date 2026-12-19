@@ -8,7 +8,12 @@ src = open(os.path.join(root, "app", "DexVMPage.swift"), encoding="utf-8").read(
 start = 'static let html = #"""\n'
 a = src.index(start) + len(start)
 b = src.index('\n"""#', a)
+html = src[a:b]
+# ブラウザ版だけの足し物（iPad のページは変えない）: ログの表示の切り替え・狭い画面の並べ方・デモに戻るリンク
+extra = open(os.path.join(root, "docs", "demo", "run-extra.html"), encoding="utf-8").read()
+i = html.rindex("</body>")
+html = html[:i] + extra + html[i:]
 out = os.path.join(root, "docs", "demo", "run.html")
 with open(out, "w", encoding="utf-8") as f:
-    f.write(src[a:b] + "\n")
+    f.write(html + "\n")
 print("wrote", out, b - a, "chars")

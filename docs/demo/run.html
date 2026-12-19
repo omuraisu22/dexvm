@@ -4185,5 +4185,40 @@ if (typeof module !== "undefined") module.exports = DexRealMT;
     if (vm.x) vm.flush();
   }
 })();
-</script></body></html>
+</script><!-- ここから: ブラウザ版デモだけの足し物（tools/mkdemo.py が足す） -->
+<style>
+#demobar { position:fixed; bottom:8px; right:8px; z-index:50; display:flex; gap:6px; font:13px -apple-system, "Hiragino Sans", sans-serif; }
+#demobar a, #demobar button { background:#333; color:#eee; border:1px solid #666; border-radius:14px; padding:4px 12px; text-decoration:none; cursor:pointer; font:inherit; }
+body.nolog #side { display:none; }
+body.nolog #phone { max-width:100%; }
+@media (max-width: 760px) {
+  body { flex-direction:column; padding:4px; gap:6px; }
+  #phone { width:100%; max-width:100%; flex:1 1 auto; min-height:0; height:auto; }
+  #side { flex:0 0 32%; }
+  #demobar { position:static; order:-1; justify-content:flex-end; flex:0 0 auto; }
+  body.nolog #phone { flex:1 1 auto; }
+}
+</style>
+<div id="demobar"><a href="./" id="demoback">← デモの最初へ</a><button id="logtoggle" type="button">ログを隠す</button></div>
+<script>
+(() => {
+  const b = document.getElementById("logtoggle");
+  let en = false;
+  try { en = (localStorage.getItem("dexvm:lang") || (/^ja/i.test(navigator.language) ? "ja" : "en")) === "en"; } catch (_) {}
+  if (en) document.getElementById("demoback").textContent = "← Demo home";
+  const set = hide => {
+    document.body.classList.toggle("nolog", hide);
+    b.textContent = hide ? (en ? "Show log" : "ログを見る") : (en ? "Hide log" : "ログを隠す");
+    try { localStorage.setItem("dexvm:nolog", hide ? "1" : "0"); } catch (_) {}
+    // 画面の大きさが変わったことを伝える（DexVM が描き直す）
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+  };
+  let hide = false;
+  try { const v = localStorage.getItem("dexvm:nolog"); hide = v === null ? window.innerWidth <= 760 : v === "1"; } catch (_) {}
+  set(hide);
+  b.addEventListener("click", () => set(!document.body.classList.contains("nolog")));
+})();
+</script>
+<!-- ここまで -->
+</body></html>
 
