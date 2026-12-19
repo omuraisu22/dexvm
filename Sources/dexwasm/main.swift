@@ -504,6 +504,12 @@ func realRun(_ what: String, _ f: () throws -> Void) -> Int32 {
         return -3
     } catch let t as JavaThrow {
         if VM.exitCell.pointee != 0 { return -3 }
+        // スレッドが 1 本しか無いための DexVM の限り（アプリのせいではない）: アプリが落ちた扱いにはせず、止まったと知らせる
+        let text = v.throwableText(t.obj)
+        if text.contains("(single thread") {
+            say("[dexvm] \(what) はスレッドなしの版では続けられません（スレッドありの版なら動く見込みです）: " + text + "\n")
+            return -2
+        }
         // 主のスレッドで受け止められなかった例外: 本物と同じく係へ（ふつうはここでアプリが終わる）
         do { try v.dispatchUncaughtOnCurrent(t.obj) } catch is ProcessExit { return -3 } catch {}
         if VM.exitCell.pointee != 0 { return -3 }

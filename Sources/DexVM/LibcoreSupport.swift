@@ -518,6 +518,15 @@ extension Builtins {
 
     // MARK: Thread（自作。今は 1 本だけ。start() は後で順番に動かす）
 
+    /// スレッドの組（作る時に渡された組。無ければ本物の libcore の主の組 ThreadGroup.mainThreadGroup）
+    static func groupOf(_ vm: VM, _ o: VMObject) throws -> VMObject? {
+        if let f = o.cls.findField("group"), let g = o.fr[f.slot] { return g }
+        guard let c = try? vm.findClass("Ljava/lang/ThreadGroup;") else { return nil }
+        try vm.ensureInit(c)
+        if let f = c.findField("mainThreadGroup") ?? c.findField("systemThreadGroup") { return c.sr[f.slot] }
+        return nil
+    }
+
     static func installThread(_ vm: VM) {
         let T = "Ljava/lang/Thread;"
         vm.defineClass(T, interfaces: ["Ljava/lang/Runnable;"]) { b in
@@ -620,10 +629,32 @@ extension Builtins {
             b.method("getUncaughtExceptionHandler", "()\(UH)") { vm, a in
                 let o = vm.aR(a, 0)!
                 if let h = o.cls.findField("handler").flatMap({ o.fr[$0.slot] }) { vm.ret(h); return }
-                // 本物は係が無ければ ThreadGroup（null にはならない）
+                // 本物は係が無ければ ThreadGroup（null にはならない）。本物モード（libcore の ThreadGroup がある）ではその組を返す:
+                // ThreadGroup.uncaughtException が Thread.getDefaultUncaughtExceptionHandler（KillApplicationHandler）に回す
+                if VM.realFramework, let g = try Builtins.groupOf(vm, o) { vm.ret(g); return }
                 if let c = try? vm.findClass("Ldexvm/GroupHandler;") {
                     try vm.ensureInit(c); vm.ret(c.findField("INSTANCE").map { c.sr[$0.slot] } ?? nil)
                 } else { vm.ret(nil as VMObject?) }
+            }
+            // 本物の libcore と同じ: 先に呼ぶ係（RuntimeInit の LoggingHandler が入る）と、受け止められなかった例外を係に渡す入口。
+            // スレッドなしの版はこの自作の Thread を使うので、これが無いと例外の係を入れられず、落ちるはずのアプリが落ちない（step65）
+            b.staticField("preHandler", UH)
+            b.staticMethod("setUncaughtExceptionPreHandler", "(\(UH))V") { vm, a in
+                let c = try vm.findClass(T); c.sr[c.fields["preHandler"]!.slot] = vm.aR(a, 0)
+            }
+            b.staticMethod("getUncaughtExceptionPreHandler", "()\(UH)") { vm, _ in
+                let c = try vm.findClass(T); vm.ret(c.sr[c.fields["preHandler"]!.slot])
+            }
+            b.method("dispatchUncaughtException", "(Ljava/lang/Throwable;)V") { vm, a in
+                let o = vm.aR(a, 0)!, e = vm.aR(a, 1)
+                let c = try vm.findClass(T)
+                let ue = "uncaughtException(Ljava/lang/Thread;Ljava/lang/Throwable;)V"
+                if let pre = c.sr[c.fields["preHandler"]!.slot] {
+                    // 本物も先の係の RuntimeException・Error は捨てる
+                    do { try vm.invokeVirtual(pre, ue, args: [.ref(o), .ref(e)]) } catch is JavaThrow {}
+                }
+                try vm.invokeVirtual(o, "getUncaughtExceptionHandler()\(UH)")
+                if let h = vm.retR { try vm.invokeVirtual(h, ue, args: [.ref(o), .ref(e)]) }
             }
             b.staticMethod("setDefaultUncaughtExceptionHandler", "(\(UH))V") { vm, a in
                 let c = try vm.findClass(T); c.sr[c.fields["defaultHandler"]!.slot] = vm.aR(a, 0)

@@ -727,6 +727,9 @@ extension VM {
         defer { pumpDepth -= 1; threadStack.removeLast(); if let f = th.cls.findField("started") { th.fp[f.slot] = 2 } }
         do {
             try invokeVirtual(th, "run()V")
+        } catch let e as JavaThrow where throwableText(e.obj).contains("(single thread") {
+            // スレッドが 1 本しか無いための DexVM の限り（アプリのせいではない）: アプリは終わらせず、このスレッドだけ終わる
+            log("スレッド \((try? toJavaString(th.fr[1] ?? str("?"))) ?? "?") はスレッドなしの版では続けられないので、そこで終わりにしました: " + throwableText(e.obj))
         } catch let e as JavaThrow {
             // 本物: Thread.dispatchUncaughtException → 係（KillApplicationHandler ならアプリが終わる。ProcessExit は外へ）
             do { try invokeVirtual(th, "dispatchUncaughtException(Ljava/lang/Throwable;)V", args: [.ref(e.obj)]) }

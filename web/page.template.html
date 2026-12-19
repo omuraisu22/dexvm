@@ -178,6 +178,7 @@ label.Switch > input:checked::after { left:18px; background:#fff; }
 /*@@ime.js@@*/
 /*@@real.js@@*/
 /*@@realmt.js@@*/
+/*@@realws.js@@*/
 
 (async () => {
   const st = document.getElementById('st'), out = document.getElementById('out');
@@ -272,7 +273,9 @@ label.Switch > input:checked::after { left:18px; background:#fff; }
           if (start) { DexReal.START = start; vm.emit('[dexvm] 起動し直しです: アプリが頼んだ画面（' + start + '）を開きます\n'); }
         } catch (_) {}
       }
-      const real = mt ? new DexRealMT(vm, scr, s => { st.textContent = s; }) : new DexReal(vm, scr, s => { st.textContent = s; });
+      // スレッドなし: ページの主スレッドから同期で端末のファイルを読めない時（Chrome でサービスワーカーがファイルを出すページ）は、VM を Worker の中で動かす
+      const ws = !mt && typeof DexRealWS !== 'undefined' && DexRealWS.needed();
+      const real = mt ? new DexRealMT(vm, scr, s => { st.textContent = s; }) : ws ? new DexRealWS(vm, scr, s => { st.textContent = s; }) : new DexReal(vm, scr, s => { st.textContent = s; });
       window.dexReal = real;
       const showEnded = text => { document.getElementById('endedText').textContent = text; document.getElementById('ended').style.display = 'flex'; };
       real.onEnd = () => showEnded('アプリが終わりました');

@@ -254,7 +254,7 @@ function runLink(name) {
   const isApk = /\.apk$/i.test(name);
   const real = $("real").checked && isApk;
   if (real) q.set("real", "1");
-  if (real && $("mt").checked) q.set("mt", "1");   // 使えない時は run.html がスレッドなしにする
+  if (real && $("mt").checked) q.set("mt", "1");   // 共有メモリが使えない時は、run.html がスレッドなし（Worker の中の dexvm.wasm）で動かす
   if ($("jit").checked) q.set("jit", "1");
   if ($("go").checked) q.set("go", "1");
   const relay = relayValue();
