@@ -42,10 +42,8 @@ iPad の Swift Playgrounds アプリの中で、Android アプリ（APK）を動
 - **Swift 6.1** と wasm の SDK 2 つ: `6.1-RELEASE-wasm32-unknown-wasi`、`6.1-RELEASE-wasm32-unknown-wasip1-threads`（swift.org で配られています）
 - **Java（javac 8 以上）**、Android SDK の **`android.jar`（API 34）** と **`r8.jar`（d8）** … `sysjar`・`framework`・試験アプリのビルド用。試験アプリにはさらに `aapt2` と clang（aarch64）
 - **`fwstubs.jar`** … 本物モードの隠し API に合わせるための型だけの jar。端末の dex から `scripts/home-scripts/dexstubs.py` で作ります
-- **Android 17 の端末ファイル**（本物モードで使う）… ご自分の Android 17 端末から `adb pull` などで取り出してください。Google の著作物なので、このリポジトリには入れていません。
-  - ブートクラスパスの jar（`/system/framework/framework.jar`、`/apex/com.android.art/javalib/core-oj.jar` など）と、それを並べた `bootclasspath.txt`
-  - `/system/framework/framework-res.apk`、フォント（`/system/fonts`）
-  - CA 証明書（`/system/etc/security/cacerts`）、タイムゾーン（`/apex/com.android.tzdata/etc/tz`）
+- **Android 17 の端末ファイル**（本物モードで使う `android17/` フォルダ）… Google の著作物なので、このリポジトリには入れていません。
+  `tools/android17/fetch_android17.py` が、Google の Android SDK のエミュレータ用システムイメージ（`system-images;android-37.0;google_apis;x86_64`）を dl.google.com から落として、要る 1418 個（ブートクラスパスの jar 52 個、`framework-res.apk`、フォント、CA 証明書、タイムゾーンなど）を取り出し、sha256 で確かめます。くわしくは [tools/android17/README.md](tools/android17/README.md)。
 
 スクリプトの中の `/home/user/...` は作った時の機械の場所です。ご自分の環境に合わせて直してください（ツールの場所は各 `build.sh` の先頭の `T=` で決めています）。
 
